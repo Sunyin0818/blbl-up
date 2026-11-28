@@ -92,8 +92,7 @@ class AppPrefs(context: Context) {
         }
 
     var mainHomeVisibleTabs: List<String>
-        // 默认只显示"番剧"页；与 HomeTabs.KEY_BANGUMI 保持一致（core 不反向依赖 feature）。
-        get() = loadStringList(KEY_MAIN_HOME_VISIBLE_TABS).ifEmpty { listOf(DEFAULT_MAIN_HOME_TAB) }
+        get() = loadStringList(KEY_MAIN_HOME_VISIBLE_TABS)
         set(value) = saveStringList(KEY_MAIN_HOME_VISIBLE_TABS, normalizeStringList(value))
 
     var mainCategoryVisibleTabs: List<String>
@@ -1057,7 +1056,6 @@ class AppPrefs(context: Context) {
         private const val KEY_STARTUP_PAGE = "startup_page"
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"
         private const val KEY_MAIN_HOME_VISIBLE_TABS = "main_home_visible_tabs"
-        private const val DEFAULT_MAIN_HOME_TAB = "follow"
         private const val DEFAULT_MY_TAB = "bangumi"
         private const val KEY_MAIN_CATEGORY_VISIBLE_TABS = "main_category_visible_tabs"
         private const val KEY_MAIN_LIVE_VISIBLE_TABS = "main_live_visible_tabs"
