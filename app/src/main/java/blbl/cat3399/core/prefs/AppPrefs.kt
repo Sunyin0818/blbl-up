@@ -1,4 +1,4 @@
-﻿package blbl.cat3399.core.prefs
+package blbl.cat3399.core.prefs
 
 import android.content.Context
 import android.provider.Settings
@@ -91,7 +91,8 @@ class AppPrefs(context: Context) {
         }
 
     var mainHomeVisibleTabs: List<String>
-        get() = loadStringList(KEY_MAIN_HOME_VISIBLE_TABS)
+        // 默认只显示"番剧"页；与 HomeTabs.KEY_BANGUMI 保持一致（core 不反向依赖 feature）。
+        get() = loadStringList(KEY_MAIN_HOME_VISIBLE_TABS).ifEmpty { listOf(DEFAULT_MAIN_HOME_TAB) }
         set(value) = saveStringList(KEY_MAIN_HOME_VISIBLE_TABS, normalizeStringList(value))
 
     var mainCategoryVisibleTabs: List<String>
@@ -136,7 +137,8 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PGC_SHOW_PREVIEW_ENABLED, value).apply()
 
     var autoUpdateCheckEnabled: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, true)
+        // 默认关闭：上游更新地址指向 cat3399.top，本定制包签名不同，装了必然失败，只会反复弹提示。
+        get() = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, value).apply()
 
     var autoUpdateIgnoredVersionName: String?
@@ -1052,6 +1054,7 @@ class AppPrefs(context: Context) {
         private const val KEY_STARTUP_PAGE = "startup_page"
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"
         private const val KEY_MAIN_HOME_VISIBLE_TABS = "main_home_visible_tabs"
+        private const val DEFAULT_MAIN_HOME_TAB = "bangumi"
         private const val KEY_MAIN_CATEGORY_VISIBLE_TABS = "main_category_visible_tabs"
         private const val KEY_MAIN_LIVE_VISIBLE_TABS = "main_live_visible_tabs"
         private const val KEY_MAIN_MY_VISIBLE_TABS = "main_my_visible_tabs"
