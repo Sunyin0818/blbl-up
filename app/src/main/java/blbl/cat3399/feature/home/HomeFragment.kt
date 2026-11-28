@@ -77,11 +77,13 @@ class HomeFragment : Fragment(), VideoGridTabSwitchFocusHost, BackPressHandler {
 
     private fun focusSelectedTab(): Boolean {
         val b = _binding ?: return false
+        if (b.tabLayout.visibility != View.VISIBLE) return false
         return b.tabLayout.requestFocusSelectedTab(fallbackPosition = b.viewPager.currentItem) { _binding != null }
     }
 
     fun requestFocusHomeTabByOffset(offset: Int): Boolean {
         val b = _binding ?: return false
+        if (tabs.size <= 1 || b.tabLayout.visibility != View.VISIBLE) return false
         if (tabs.isEmpty()) return false
         val target = (b.viewPager.currentItem + offset).coerceIn(0, tabs.lastIndex)
         if (target != b.viewPager.currentItem) {
@@ -166,11 +168,17 @@ class HomeFragment : Fragment(), VideoGridTabSwitchFocusHost, BackPressHandler {
             b.viewPager.setCurrentItem(targetIndex, false)
         }
 
+        // 只有一个页面时顶部标签栏（含右上角时钟）没有意义，收起后把高度让给内容。
+        val showTabStrip = tabs.size > 1
+        b.tabLayout.visibility = if (showTabStrip) View.VISIBLE else View.GONE
+        b.tvClock.visibility = if (showTabStrip) View.VISIBLE else View.GONE
+
         installTabFocusHandlers(b)
     }
 
     private fun installTabFocusHandlers(b: FragmentHomeBinding) {
         val tabLayout = b.tabLayout
+        if (tabLayout.visibility != View.VISIBLE) return
         tabLayout.postIfAlive(isAlive = { _binding === b }) {
             tabLayout.enableDpadTabFocus(selectOnFocusProvider = { BiliClient.prefs.tabSwitchFollowsFocus }) { position ->
                 val tab = tabs.getOrNull(position)

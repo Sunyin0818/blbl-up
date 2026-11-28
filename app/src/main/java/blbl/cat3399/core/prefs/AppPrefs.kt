@@ -196,7 +196,8 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putString(KEY_IMAGE_QUALITY, value).apply()
 
     var danmakuEnabled: Boolean
-        get() = prefs.getBoolean(KEY_DANMAKU_ENABLED, true)
+        // 默认关闭弹幕（定制需求）；播放页/设置页仍可手动打开，打开后会写回该偏好。
+        get() = prefs.getBoolean(KEY_DANMAKU_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_DANMAKU_ENABLED, value).apply()
 
     var danmakuAllowTop: Boolean

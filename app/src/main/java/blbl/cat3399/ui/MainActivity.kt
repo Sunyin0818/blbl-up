@@ -1236,7 +1236,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             return true
         }
 
-        if (tabLayout != null) {
+        if (tabLayout?.isShown == true) {
             val tabStrip = tabLayout.getChildAt(0) as? ViewGroup
             val pos = tabLayout.selectedTabPosition.takeIf { it >= 0 } ?: 0
             armSidebarCollapseAfterFocusTransfer()
@@ -1300,6 +1300,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private fun focusSelectedTabInCurrentFragment(): Boolean {
         val fragmentView = currentRootFragment()?.view ?: return false
         val tabLayout = fragmentView.findViewById<com.google.android.material.tabs.TabLayout?>(R.id.tab_layout) ?: return false
+        if (!tabLayout.isShown) return false
         val tabStrip = tabLayout.getChildAt(0) as? ViewGroup ?: return false
         val pos = tabLayout.selectedTabPosition.takeIf { it >= 0 } ?: 0
         tabLayout.post { tabStrip.getChildAt(pos)?.requestFocus() }

@@ -1,5 +1,6 @@
 package blbl.cat3399.feature.my
 
+import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import blbl.cat3399.R
@@ -23,6 +24,7 @@ private fun Fragment.findMyTabSwitchFocusHost(): TabContentSwitchFocusHost? {
 
 fun Fragment.focusSelectedMyTabIfAvailable(): Boolean {
     val tabLayout = myTabLayout() ?: return false
+    if (tabLayout.visibility != View.VISIBLE) return false
     val tabStrip = tabLayout.getChildAt(0) as? ViewGroup ?: return false
     val pos = tabLayout.selectedTabPosition.takeIf { it >= 0 } ?: 0
     tabLayout.postIfAttached { tabStrip.getChildAt(pos)?.requestFocus() }
