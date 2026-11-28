@@ -63,7 +63,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private lateinit var binding: ActivityMainBinding
     private lateinit var navAdapter: SidebarNavAdapter
     private var needForceInitialSidebarFocus: Boolean = false
-    private var launchNavId: Int = SidebarNavAdapter.ID_HOME
+    private var launchNavId: Int = SidebarNavAdapter.ID_MY
     private var currentRootNavId: Int? = null
     private var lastMainFocusedView: WeakReference<View>? = null
     private var pausedFocusedView: WeakReference<View>? = null
@@ -263,7 +263,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         val desiredNavId =
             currentValidNavId
                 ?: launchNavId.takeIf { isValidRootNavId(it) }
-                ?: SidebarNavAdapter.ID_HOME
+                ?: MainRootNavRegistry.enabledSpecs().firstOrNull()?.navId
+                ?: SidebarNavAdapter.ID_MY
 
         val sidebarItems = MainRootNavRegistry.sidebarItems(this)
         if (!navAdapter.matches(sidebarItems, selectedId = desiredNavId)) {

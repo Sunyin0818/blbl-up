@@ -93,11 +93,15 @@ class MyTabsFragment : Fragment(), MyTabContentSwitchFocusHost, BackPressHandler
             b.viewPager.setCurrentItem(targetIndex, false)
         }
 
+        // 只有一个页面时顶部标签条没有意义，收起后把高度让给内容。
+        b.header.visibility = if (tabs.size > 1) View.VISIBLE else View.GONE
+
         installTabFocusHandlers(b)
     }
 
     private fun installTabFocusHandlers(b: FragmentMyTabsBinding) {
         val tabLayout = b.tabLayout
+        if (tabLayout.visibility != View.VISIBLE || !tabLayout.isShown) return
         tabLayout.postIfAlive(isAlive = { _binding === b }) {
             tabLayout.enableDpadTabFocus(selectOnFocusProvider = { BiliClient.prefs.tabSwitchFollowsFocus }) { position ->
                 val tab = tabs.getOrNull(position)
@@ -164,6 +168,7 @@ class MyTabsFragment : Fragment(), MyTabContentSwitchFocusHost, BackPressHandler
 
     private fun focusSelectedTab(): Boolean {
         val b = _binding ?: return false
+        if (!b.tabLayout.isShown) return false
         return b.tabLayout.requestFocusSelectedTab(fallbackPosition = b.viewPager.currentItem) { _binding != null }
     }
 

@@ -102,11 +102,14 @@ object MainRootNavRegistry {
             ),
         )
 
-    fun enabledSpecs(): List<RootNavSpec> = specs.filter { it.isEnabled() }
+    // 定制：侧边栏只保留「我的」（其下只显示「追番」）。其余入口的实现保留，只是不展示。
+    private val sidebarVisibleKeys = setOf("my")
 
-    fun startupSpecs(): List<RootNavSpec> = specs.filter { it.startupPageKey != null }
+    fun enabledSpecs(): List<RootNavSpec> = specs.filter { it.isEnabled() && it.key in sidebarVisibleKeys }
 
-    fun enabledStartupSpecs(): List<RootNavSpec> = enabledSpecs().filter { it.startupPageKey != null }
+    fun startupSpecs(): List<RootNavSpec> = enabledSpecs().filter { it.startupPageKey != null }
+
+    fun enabledStartupSpecs(): List<RootNavSpec> = startupSpecs()
 
     fun sidebarItems(context: Context): List<SidebarNavAdapter.NavItem> {
         return enabledSpecs().map { spec ->
@@ -120,18 +123,20 @@ object MainRootNavRegistry {
 
     fun resolveLaunchNavId(startupPageKey: String): Int {
         return enabledStartupSpecs().firstOrNull { it.startupPageKey == startupPageKey }?.navId
-            ?: SidebarNavAdapter.ID_HOME
+            ?: enabledSpecs().firstOrNull()?.navId
+            ?: SidebarNavAdapter.ID_MY
     }
 
     fun startupTitle(context: Context, startupPageKey: String): String {
-        return startupSpecs().firstOrNull { it.startupPageKey == startupPageKey }
-            ?.let { context.getString(it.titleRes) }
-            ?: context.getString(R.string.tab_recommend)
+        val spec =
+            startupSpecs().firstOrNull { it.startupPageKey == startupPageKey }
+                ?: enabledSpecs().firstOrNull()
+        return spec?.let { context.getString(it.titleRes) } ?: context.getString(R.string.tab_my)
     }
 
     fun specForNavId(navId: Int): RootNavSpec? = specs.firstOrNull { it.navId == navId }
 
-    fun enabledSpecForNavId(navId: Int): RootNavSpec? = specForNavId(navId)?.takeIf { it.isEnabled() }
+    fun enabledSpecForNavId(navId: Int): RootNavSpec? = enabledSpecs().firstOrNull { it.navId == navId }
 
     fun rootNavIds(): IntArray = enabledSpecs().map { it.navId }.toIntArray()
 

@@ -73,9 +73,10 @@ class AppPrefs(context: Context) {
         }
 
     var startupPage: String
-        get() = prefs.getString(KEY_STARTUP_PAGE, STARTUP_PAGE_HOME)?.trim()?.takeIf { it.isNotBlank() } ?: STARTUP_PAGE_HOME
+        // 定制：侧边栏只剩「我的」，启动页相应默认「我的」。
+        get() = prefs.getString(KEY_STARTUP_PAGE, STARTUP_PAGE_MY)?.trim()?.takeIf { it.isNotBlank() } ?: STARTUP_PAGE_MY
         set(value) {
-            val v = value.trim().takeIf { it.isNotBlank() } ?: STARTUP_PAGE_HOME
+            val v = value.trim().takeIf { it.isNotBlank() } ?: STARTUP_PAGE_MY
             prefs.edit().putString(KEY_STARTUP_PAGE, v).apply()
         }
 
@@ -104,7 +105,8 @@ class AppPrefs(context: Context) {
         set(value) = saveStringList(KEY_MAIN_LIVE_VISIBLE_TABS, normalizeStringList(value))
 
     var mainMyVisibleTabs: List<String>
-        get() = loadStringList(KEY_MAIN_MY_VISIBLE_TABS)
+        // 定制：「我的」默认只显示「追番」；与 MyTabs.KEY_BANGUMI 保持一致。
+        get() = loadStringList(KEY_MAIN_MY_VISIBLE_TABS).ifEmpty { listOf(DEFAULT_MY_TAB) }
         set(value) = saveStringList(KEY_MAIN_MY_VISIBLE_TABS, normalizeStringList(value))
 
     var followingListOrder: String
@@ -1056,6 +1058,7 @@ class AppPrefs(context: Context) {
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"
         private const val KEY_MAIN_HOME_VISIBLE_TABS = "main_home_visible_tabs"
         private const val DEFAULT_MAIN_HOME_TAB = "follow"
+        private const val DEFAULT_MY_TAB = "bangumi"
         private const val KEY_MAIN_CATEGORY_VISIBLE_TABS = "main_category_visible_tabs"
         private const val KEY_MAIN_LIVE_VISIBLE_TABS = "main_live_visible_tabs"
         private const val KEY_MAIN_MY_VISIBLE_TABS = "main_my_visible_tabs"
