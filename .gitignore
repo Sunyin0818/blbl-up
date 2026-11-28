@@ -1,0 +1,23 @@
+# Android/Gradle
+.gradle/
+build/
+local.properties
+**/build/
+
+# IntelliJ / Android Studio
+.idea/
+*.iml
+
+# Kotlin
+*.kotlin_metadata
+
+# OS
+.DS_Store
+
+# AI 本地工作区（规划/记忆，不纳入版本控制）
+.ai/
+
+*.apk
+keystore/
+docs/
+libs/

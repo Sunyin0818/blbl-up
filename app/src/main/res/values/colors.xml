@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深夜蓝 - Midnight Blue (默认主题) 优化：加入紫调，更通透 -->
+    <color name="blbl_bg">#0A0F1A</color>
+    <color name="blbl_surface">#1E2033</color>
+    <color name="blbl_text">#F3F4FF</color>
+    <color name="blbl_text_secondary">#9194AA</color>
+    <color name="blbl_text_on_media">#F3F4FF</color>
+
+    <color name="blbl_purple">#7C3AED</color>
+    <color name="blbl_accent_violet_container">#2A7C3AED</color>
+    <color name="blbl_accent_violet_weak">#557C3AED</color>
+    <color name="blbl_accent_violet_pressed">#777C3AED</color>
+
+    <color name="blbl_bg_oled">#000000</color>
+    <color name="blbl_surface_oled">#050505</color>
+    <color name="blbl_text_oled">#E6E6E6</color>
+    <color name="blbl_text_secondary_oled">#7A7A7A</color>
+
+    <!-- 静谧蓝 - Ocean Blue 优化：更偏天蓝，拉开和深夜蓝距离，保留橙色撞色特色 -->
+    <color name="blbl_bg_ocean_blue">#021930</color>
+    <color name="blbl_surface_ocean_blue">#102A45</color>
+    <color name="blbl_text_ocean_blue">#EAF6FF</color>
+    <color name="blbl_text_secondary_ocean_blue">#82A8C2</color>
+
+    <color name="blbl_bg_dark_pink">#150A0F</color>
+    <color name="blbl_surface_dark_pink">#241016</color>
+    <color name="blbl_text_dark_pink">#FFF0F4</color>
+    <color name="blbl_text_secondary_dark_pink">#A98891</color>
+
+    <color name="blbl_bg_amber">#151200</color>
+    <color name="blbl_surface_amber">#241A0A</color>
+    <color name="blbl_text_amber">#FFF4D6</color>
+    <color name="blbl_text_secondary_amber">#A89467</color>
+
+    <color name="blbl_bg_tv_pink">#1A0A10</color>
+    <color name="blbl_surface_tv_pink">#261124</color>
+    <color name="blbl_text_tv_pink">#FFF0FA</color>
+    <color name="blbl_text_secondary_tv_pink">#B08AA7</color>
+
+    <color name="blbl_bg_classic">#0E1020</color>
+    <color name="blbl_content_bg_classic">#00000000</color>
+    <color name="blbl_surface_classic">#1A1D33</color>
+    <color name="blbl_dialog_surface_classic">#232742</color>
+    <color name="blbl_text_classic">#F6EEDB</color>
+    <color name="blbl_text_secondary_classic">#9B907C</color>
+    <color name="blbl_on_page_backdrop_classic">#F6EEDB</color>
+    <color name="blbl_on_page_backdrop_secondary_classic">#9B907C</color>
+
+    <!-- 霓虹撞色 - Neon Punch -->
+    <color name="blbl_bg_neon_punch">#0F051D</color>
+    <color name="blbl_surface_neon_punch">#1F0A38</color>
+    <color name="blbl_text_neon_punch">#D9FFCC</color>
+    <color name="blbl_text_secondary_neon_punch">#8FB38F</color>
+    <color name="blbl_accent_neon_punch">#FF55CC</color>
+    <color name="blbl_accent_neon_punch_container">#2AFF55CC</color>
+    <color name="blbl_accent_neon_punch_weak">#55FF55CC</color>
+    <color name="blbl_accent_neon_punch_pressed">#77FF55CC</color>
+
+    <!-- 苍青渐变 - Deep Cyan -->
+    <color name="blbl_bg_deep_cyan_start">#0A1929</color>
+    <color name="blbl_bg_deep_cyan_end">#0F2820</color>
+    <color name="blbl_surface_deep_cyan">#152B3B</color>
+    <color name="blbl_text_deep_cyan">#E6FFEE</color>
+    <color name="blbl_text_secondary_deep_cyan">#8FB3A5</color>
+    <color name="blbl_accent_deep_cyan">#5DD9FF</color>
+    <color name="blbl_accent_deep_cyan_container">#2A5DD9FF</color>
+    <color name="blbl_accent_deep_cyan_weak">#555DD9FF</color>
+    <color name="blbl_accent_deep_cyan_pressed">#775DD9FF</color>
+
+    <!-- 黑金 - Black Gold -->
+    <color name="blbl_bg_black_gold">#000000</color>
+    <color name="blbl_surface_black_gold">#0A0A0A</color>
+    <color name="blbl_text_black_gold">#F5F0E1</color>
+    <color name="blbl_text_secondary_black_gold">#998F66</color>
+    <color name="blbl_accent_black_gold">#D4AF37</color>
+    <color name="blbl_accent_black_gold_container">#2AD4AF37</color>
+    <color name="blbl_accent_black_gold_weak">#55D4AF37</color>
+    <color name="blbl_accent_black_gold_pressed">#77D4AF37</color>
+
+    <color name="blbl_focus_white">#FFFFFF</color>
+    <color name="blbl_focus_shadow">#55000000</color>
+    <color name="blbl_focus_fill">#33333333</color>
+    <color name="blbl_focus_fill_pressed">#55333333</color>
+
+    <color name="blbl_accent_tv_pink">#FF5DA2</color>
+    <color name="blbl_pink">#FF5DA2</color>
+    <color name="blbl_accent_tv_pink_container">#2AFF5DA2</color>
+    <color name="blbl_accent_tv_pink_weak">#55FF5DA2</color>
+    <color name="blbl_accent_tv_pink_pressed">#77FF5DA2</color>
+
+    <color name="blbl_accent_classic">#D8A35D</color>
+    <color name="blbl_accent_classic_container">#2AD8A35D</color>
+    <color name="blbl_accent_classic_weak">#55D8A35D</color>
+    <color name="blbl_accent_classic_pressed">#77D8A35D</color>
+
+    <color name="blbl_blue">#6EE7FF</color>
+    <color name="blbl_accent_blue_container">#2A6EE7FF</color>
+    <color name="blbl_accent_blue_weak">#556EE7FF</color>
+    <color name="blbl_accent_blue_pressed">#776EE7FF</color>
+    <color name="player_button_tint">#FFFFFF</color>
+
+    <color name="blbl_accent_ocean_blue">#FF8A3D</color>
+    <color name="blbl_accent_ocean_blue_container">#2AFF8A3D</color>
+    <color name="blbl_accent_ocean_blue_weak">#55FF8A3D</color>
+    <color name="blbl_accent_ocean_blue_pressed">#77FF8A3D</color>
+
+    <color name="blbl_accent_dark_pink">#FF3B6B</color>
+    <color name="blbl_accent_dark_pink_container">#2AFF3B6B</color>
+    <color name="blbl_accent_dark_pink_weak">#55FF3B6B</color>
+    <color name="blbl_accent_dark_pink_pressed">#77FF3B6B</color>
+
+    <color name="blbl_accent_amber">#F6B73C</color>
+    <color name="blbl_accent_amber_container">#2AF6B73C</color>
+    <color name="blbl_accent_amber_weak">#55F6B73C</color>
+    <color name="blbl_accent_amber_pressed">#77F6B73C</color>
+
+    <color name="player_comment_thread_root_bg">#266EE7FF</color>
+    <color name="blbl_red">#EF4444</color>
+    <color name="blbl_orange">#FF8A3D</color>
+    <color name="player_overlay_bg">#88000000</color>
+</resources>
