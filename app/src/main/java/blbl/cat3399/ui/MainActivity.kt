@@ -206,8 +206,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         syncSidebarNavState()
         syncSidebarExpansionWithPrefs()
         restoreFocusAfterResume()
-        forceInitialSidebarFocusIfNeeded()
         ensureInitialFocus()
+        forceInitialContentFocusIfNeeded()
         refreshSidebarUser()
         if (isUserInfoOverlayVisible()) {
             if (userInfoOverlayMode == UserInfoOverlayMode.ACCOUNT_SWITCH) {
@@ -1074,13 +1074,24 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         }
     }
 
-    private fun forceInitialSidebarFocusIfNeeded() {
+    private fun forceInitialContentFocusIfNeeded() {
         if (!needForceInitialSidebarFocus) return
-        val focused = currentFocus
-        if (focused == null || !FocusTreeUtils.isDescendantOf(focused, binding.recyclerSidebar)) {
-            focusSidebarFirstNav()
-        }
         needForceInitialSidebarFocus = false
+        if (isUserInfoOverlayVisible()) return
+        binding.root.post { focusInitialContentOrSidebar() }
+    }
+
+    /** 启动后直接把焦点放进首页内容区；页面还没挂上时短暂重试，实在没有可聚焦内容再退回侧边栏。 */
+    private fun focusInitialContentOrSidebar(attempt: Int = 0) {
+        if (isFinishing || isDestroyed || isUserInfoOverlayVisible()) return
+        val focused = currentFocus
+        if (focused != null && isInMainContainer(focused)) return
+        if (focusMainFromSidebar()) return
+        if (attempt < 20) {
+            binding.root.postDelayed({ focusInitialContentOrSidebar(attempt + 1) }, 100L)
+            return
+        }
+        focusSidebarFirstNav()
     }
 
     private fun restoreFocusAfterResume() {
@@ -1252,8 +1263,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         }
 
         armSidebarCollapseAfterFocusTransfer()
-        fragmentView.requestFocus()
-        return true
+        return fragmentView.requestFocus()
     }
 
     private fun prepareSidebarCollapseAfterMainFocus() {
