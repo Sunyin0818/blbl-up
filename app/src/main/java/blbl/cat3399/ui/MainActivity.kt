@@ -115,14 +115,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         initUserInfoOverlay()
 
         binding.btnSidebarLogin.setOnClickListener { openQrLogin() }
-        binding.ivSidebarUser.setOnClickListener {
-            if (!BiliClient.cookies.hasSessData()) {
-                openQrLogin()
-                return@setOnClickListener
-            }
-            // 定制：帐号管理统一放进设置页（连按两次底部齿轮），头像不再弹面板。
-            AppToast.show(this, "帐号管理：连按两次底部齿轮 → 账号")
-        }
+        // 定制：侧边栏头像已移除，帐号管理统一在设置页「账号」分区。
         // 定制：设置入口需要连续按两次确认，避免孩子/老人误入改坏配置。
         var lastSettingsPressAt = 0L
         binding.btnSidebarSettings.setOnClickListener {
@@ -1047,9 +1040,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                 val nav = BiliApi.nav()
                 val data = nav.optJSONObject("data")
                 val isLogin = data?.optBoolean("isLogin") ?: false
-                val avatarUrl = data?.optString("face")?.takeIf { it.isNotBlank() }
                 if (isLogin) {
-                    showLoggedIn(avatarUrl)
+                    showLoggedIn()
                 } else {
                     showLoggedOut()
                 }
@@ -1059,22 +1051,13 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         }
     }
 
-    private fun showLoggedIn(avatarUrl: String?) {
+    private fun showLoggedIn() {
+        // 定制：侧边栏不再显示头像，登录态只影响「登录」按钮是否出现。
         binding.btnSidebarLogin.visibility = android.view.View.GONE
-        binding.ivSidebarUser.visibility = android.view.View.VISIBLE
-        val normalizedUrl = blbl.cat3399.core.image.ImageUrl.avatar(avatarUrl)
-        blbl.cat3399.core.image.ImageLoader.loadInto(binding.ivSidebarUser, normalizedUrl)
-        if (binding.btnSidebarLogin.isFocused) {
-            binding.ivSidebarUser.requestFocus()
-        }
     }
 
     private fun showLoggedOut() {
-        binding.ivSidebarUser.visibility = android.view.View.GONE
         binding.btnSidebarLogin.visibility = android.view.View.VISIBLE
-        if (binding.ivSidebarUser.isFocused) {
-            binding.btnSidebarLogin.requestFocus()
-        }
     }
 
     private fun ensureInitialFocus() {
@@ -1382,7 +1365,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private fun moveSidebarFocus(up: Boolean): Boolean {
         val focused = currentFocus ?: return false
 
-        val movingToNav = !up && (focused == binding.ivSidebarUser || focused == binding.btnSidebarLogin)
+        val movingToNav = !up && focused == binding.btnSidebarLogin
         if (movingToNav) return focusSidebarFirstNav()
 
         if (focused == binding.btnSidebarSettings) {
@@ -1404,9 +1387,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             if (pos > 0) {
                 focusSidebarNavAt(pos - 1)
             } else {
-                if (binding.ivSidebarUser.visibility == View.VISIBLE) {
-                    binding.ivSidebarUser.requestFocus()
-                } else if (binding.btnSidebarLogin.visibility == View.VISIBLE) {
+                if (binding.btnSidebarLogin.visibility == View.VISIBLE) {
                     binding.btnSidebarLogin.requestFocus()
                 }
                 true
