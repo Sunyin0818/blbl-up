@@ -28,17 +28,11 @@ internal object PlayerCustomShortcutCatalog {
     private val actionOptionsInternal =
         listOf(
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_OPEN_VIDEO_LIST, "打开视频列表", requiresValue = true),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_OPEN_COMMENTS, "打开评论", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_OPEN_SETTINGS, "打开设置", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_SHOW_OSD, "呼出 OSD", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_TOGGLE_PLAY_PAUSE, "播放/暂停", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_PLAY_PREVIOUS, "上一个", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_PLAY_NEXT, "下一个", requiresValue = false),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_OPEN_VIDEO_DETAIL, "打开视频详情", requiresValue = false),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_OPEN_UP_DETAIL, "打开 UP 主页", requiresValue = false),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_LIKE, "点赞", requiresValue = false),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_COIN, "投币", requiresValue = false),
-            PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_FAV, "收藏", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_TOGGLE_SUBTITLES, "字幕 开/关", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_TOGGLE_DANMAKU, "弹幕 开/关", requiresValue = false),
             PlayerCustomShortcutActionOption(PlayerCustomShortcutAction.TYPE_TOGGLE_DEBUG_OVERLAY, "调试信息 开/关", requiresValue = false),
@@ -64,17 +58,11 @@ internal object PlayerCustomShortcutCatalog {
 
     fun createAction(type: String): PlayerCustomShortcutAction? {
         return when (type) {
-            PlayerCustomShortcutAction.TYPE_OPEN_COMMENTS -> PlayerCustomShortcutAction.OpenComments
             PlayerCustomShortcutAction.TYPE_OPEN_SETTINGS -> PlayerCustomShortcutAction.OpenSettings
             PlayerCustomShortcutAction.TYPE_SHOW_OSD -> PlayerCustomShortcutAction.ShowOsd
             PlayerCustomShortcutAction.TYPE_TOGGLE_PLAY_PAUSE -> PlayerCustomShortcutAction.TogglePlayPause
             PlayerCustomShortcutAction.TYPE_PLAY_PREVIOUS -> PlayerCustomShortcutAction.PlayPrevious
             PlayerCustomShortcutAction.TYPE_PLAY_NEXT -> PlayerCustomShortcutAction.PlayNext
-            PlayerCustomShortcutAction.TYPE_OPEN_VIDEO_DETAIL -> PlayerCustomShortcutAction.OpenVideoDetail
-            PlayerCustomShortcutAction.TYPE_OPEN_UP_DETAIL -> PlayerCustomShortcutAction.OpenUpDetail
-            PlayerCustomShortcutAction.TYPE_LIKE -> PlayerCustomShortcutAction.Like
-            PlayerCustomShortcutAction.TYPE_COIN -> PlayerCustomShortcutAction.Coin
-            PlayerCustomShortcutAction.TYPE_FAV -> PlayerCustomShortcutAction.Fav
             PlayerCustomShortcutAction.TYPE_TOGGLE_SUBTITLES -> PlayerCustomShortcutAction.ToggleSubtitles
             PlayerCustomShortcutAction.TYPE_TOGGLE_DANMAKU -> PlayerCustomShortcutAction.ToggleDanmaku
             PlayerCustomShortcutAction.TYPE_TOGGLE_DEBUG_OVERLAY -> PlayerCustomShortcutAction.ToggleDebugOverlay

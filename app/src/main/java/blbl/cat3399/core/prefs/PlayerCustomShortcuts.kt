@@ -300,17 +300,11 @@ internal object PlayerCustomShortcutsStore {
                     ?: return null
                 PlayerCustomShortcutAction.OpenVideoList(target = target)
             }
-            PlayerCustomShortcutAction.TYPE_OPEN_COMMENTS -> PlayerCustomShortcutAction.OpenComments
             PlayerCustomShortcutAction.TYPE_OPEN_SETTINGS -> PlayerCustomShortcutAction.OpenSettings
             PlayerCustomShortcutAction.TYPE_SHOW_OSD -> PlayerCustomShortcutAction.ShowOsd
             PlayerCustomShortcutAction.TYPE_TOGGLE_PLAY_PAUSE -> PlayerCustomShortcutAction.TogglePlayPause
             PlayerCustomShortcutAction.TYPE_PLAY_PREVIOUS -> PlayerCustomShortcutAction.PlayPrevious
             PlayerCustomShortcutAction.TYPE_PLAY_NEXT -> PlayerCustomShortcutAction.PlayNext
-            PlayerCustomShortcutAction.TYPE_OPEN_VIDEO_DETAIL -> PlayerCustomShortcutAction.OpenVideoDetail
-            PlayerCustomShortcutAction.TYPE_OPEN_UP_DETAIL -> PlayerCustomShortcutAction.OpenUpDetail
-            PlayerCustomShortcutAction.TYPE_LIKE -> PlayerCustomShortcutAction.Like
-            PlayerCustomShortcutAction.TYPE_COIN -> PlayerCustomShortcutAction.Coin
-            PlayerCustomShortcutAction.TYPE_FAV -> PlayerCustomShortcutAction.Fav
             PlayerCustomShortcutAction.TYPE_TOGGLE_SUBTITLES -> PlayerCustomShortcutAction.ToggleSubtitles
             PlayerCustomShortcutAction.TYPE_TOGGLE_DANMAKU -> PlayerCustomShortcutAction.ToggleDanmaku
             PlayerCustomShortcutAction.TYPE_TOGGLE_DEBUG_OVERLAY -> PlayerCustomShortcutAction.ToggleDebugOverlay
