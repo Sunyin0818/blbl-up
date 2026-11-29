@@ -77,7 +77,10 @@ class HomeFragment : Fragment(), VideoGridTabSwitchFocusHost, BackPressHandler {
 
     private fun focusSelectedTab(): Boolean {
         val b = _binding ?: return false
-        if (b.tabLayout.visibility != View.VISIBLE) return false
+        // 标签栏被隐藏（只有一个页面）时，返回键应当回到侧边栏，而不是让 Activity 直接退出。
+        if (b.tabLayout.visibility != View.VISIBLE) {
+            return (activity as? SidebarFocusHost)?.requestFocusSidebarSelectedNav() == true
+        }
         return b.tabLayout.requestFocusSelectedTab(fallbackPosition = b.viewPager.currentItem) { _binding != null }
     }
 

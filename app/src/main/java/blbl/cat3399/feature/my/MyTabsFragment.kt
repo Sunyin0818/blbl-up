@@ -168,7 +168,10 @@ class MyTabsFragment : Fragment(), MyTabContentSwitchFocusHost, BackPressHandler
 
     private fun focusSelectedTab(): Boolean {
         val b = _binding ?: return false
-        if (!b.tabLayout.isShown) return false
+        // 标签条被隐藏（只有一个页面）时，返回键回到侧边栏，避免直接退出应用。
+        if (!b.tabLayout.isShown) {
+            return (activity as? SidebarFocusHost)?.requestFocusSidebarSelectedNav() == true
+        }
         return b.tabLayout.requestFocusSelectedTab(fallbackPosition = b.viewPager.currentItem) { _binding != null }
     }
 

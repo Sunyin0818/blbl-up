@@ -212,9 +212,9 @@ class VideoDetailActivity : BaseActivity() {
         headerAdapter =
             VideoDetailHeaderAdapter(
                 onPlayClick = { playCurrentFromHeader() },
-                onUpClick = { openUpDetail() },
-                onTabClick = { tab -> openRegionTab(tab) },
-                onTagClick = { tag -> onVideoTagClick(tag) },
+                onUpClick = { /* 定制：不提供 UP 主页入口 */ },
+                onTabClick = { /* 定制：不提供分区入口 */ },
+                onTagClick = { /* 定制：不提供标签入口 */ },
                 onLikeClick = { onLikeButtonClicked() },
                 onLikeLongPress = { onLikeButtonLongPressed() },
                 onCoinClick = { onCoinButtonClicked() },
@@ -308,7 +308,7 @@ class VideoDetailActivity : BaseActivity() {
             tags = tags,
             primaryButtonText = "播放",
             secondaryButtonText = null,
-            showActions = true,
+            showActions = false,
             actionLiked = actionLiked,
             actionCoinCount = actionCoinCount,
             actionFavored = actionFavored,
@@ -320,7 +320,7 @@ class VideoDetailActivity : BaseActivity() {
             seasonCards = seasonCardsForDisplay(),
             seasonSelectedKey = resolveSeasonSelectedKey(),
             seasonOrderReversed = seasonOrderReversed,
-            recommendHeaderText = "推荐视频",
+            recommendHeaderText = null,
         )
 
         binding.recycler.post { headerAdapter.requestFocusPlay() }
@@ -474,9 +474,8 @@ class VideoDetailActivity : BaseActivity() {
                         }
                     if (codeToken != requestToken) return@launch
 
-                    tags = fetchedTags
+                    tags = emptyList()
                     applyHeader()
-                    recommendAdapter.submit(related)
                     refreshActionButtonStatesFromServer(bvid = resolvedBvid, aid = resolvedAid)
                 } catch (t: Throwable) {
                     if (t is CancellationException) return@launch
@@ -706,7 +705,7 @@ class VideoDetailActivity : BaseActivity() {
             tags = tags,
             primaryButtonText = "播放",
             secondaryButtonText = null,
-            showActions = true,
+            showActions = false,
             actionLiked = actionLiked,
             actionCoinCount = actionCoinCount,
             actionFavored = actionFavored,
@@ -718,7 +717,7 @@ class VideoDetailActivity : BaseActivity() {
             seasonCards = seasonCardsForDisplay(),
             seasonSelectedKey = resolveSeasonSelectedKey(),
             seasonOrderReversed = seasonOrderReversed,
-            recommendHeaderText = "推荐视频",
+            recommendHeaderText = null,
         )
     }
 

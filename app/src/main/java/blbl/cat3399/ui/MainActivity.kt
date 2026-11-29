@@ -42,7 +42,6 @@ import blbl.cat3399.core.update.ApkUpdateFlow
 import blbl.cat3399.core.update.ApkUpdater
 import blbl.cat3399.databinding.ActivityMainBinding
 import blbl.cat3399.databinding.DialogUserInfoBinding
-import blbl.cat3399.feature.following.FollowingListActivity
 import blbl.cat3399.feature.login.QrLoginActivity
 import blbl.cat3399.feature.player.engine.IjkPlayerPlugin
 import blbl.cat3399.feature.player.engine.IjkPlayerPluginUi
@@ -452,10 +451,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
 
         userInfoOverlay.root.setOnClickListener { hideUserInfoOverlay() }
         userInfoOverlay.card.setOnClickListener { /* consume */ }
-        userInfoOverlay.btnFollowing.setOnClickListener {
-            hideUserInfoOverlay()
-            startActivity(Intent(this, FollowingListActivity::class.java))
-        }
         userInfoOverlay.btnFollower.setOnClickListener {
             AppToast.show(this, "粉丝列表未实现")
         }
@@ -467,7 +462,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             userInfoOverlay.card.invalidate()
             userInfoOverlay.root.invalidate()
         }
-        userInfoOverlay.btnFollowing.onFocusChangeListener = invalidateOverlay
         userInfoOverlay.btnFollower.onFocusChangeListener = invalidateOverlay
         userInfoOverlay.btnSwitchAccount.onFocusChangeListener = invalidateOverlay
         userInfoOverlay.btnAddAccount.onFocusChangeListener = invalidateOverlay
@@ -504,14 +498,15 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         showProfilePanel(requestFocus = false)
 
         userInfoOverlay.root.post {
-            userInfoOverlay.btnFollowing.requestFocus()
+            userInfoOverlay.btnSwitchAccount.requestFocus()
         }
     }
 
     private fun showProfilePanel(requestFocus: Boolean = true) {
         userInfoOverlayMode = UserInfoOverlayMode.PROFILE
-        userInfoOverlay.profileStatsRow.visibility = View.VISIBLE
-        userInfoOverlay.profileExpRow.visibility = View.VISIBLE
+        // 定制：只看昵称、账号切换、退出登录；关注/粉丝/硬币与等级经验不展示。
+        userInfoOverlay.profileStatsRow.visibility = View.GONE
+        userInfoOverlay.profileExpRow.visibility = View.GONE
         userInfoOverlay.btnSwitchAccount.visibility = View.VISIBLE
         userInfoOverlay.btnLogout.visibility = View.VISIBLE
         userInfoOverlay.accountSwitchPanel.visibility = View.GONE
@@ -519,7 +514,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         resetUserInfoUi()
         loadUserInfo()
         if (requestFocus) {
-            userInfoOverlay.btnFollowing.post { userInfoOverlay.btnFollowing.requestFocus() }
+            userInfoOverlay.btnSwitchAccount.post { userInfoOverlay.btnSwitchAccount.requestFocus() }
         }
     }
 
@@ -613,7 +608,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private fun resetUserInfoUi() {
         userInfoOverlay.tvName.text = ""
         userInfoOverlay.tvMid.text = ""
-        userInfoOverlay.tvFollowing.text = "--"
         userInfoOverlay.tvFollower.text = "--"
         userInfoOverlay.tvCoins.text = "--"
         userInfoOverlay.tvLevel.text = ""
@@ -660,7 +654,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                     val normalizedUrl = blbl.cat3399.core.image.ImageUrl.avatar(avatarUrl)
                     blbl.cat3399.core.image.ImageLoader.loadInto(userInfoOverlay.ivAvatar, normalizedUrl)
 
-                    userInfoOverlay.tvFollowing.text = (stat?.following ?: 0L).toString()
                     userInfoOverlay.tvFollower.text = (stat?.follower ?: 0L).toString()
                     userInfoOverlay.tvCoins.text = formatCoins(coins)
 

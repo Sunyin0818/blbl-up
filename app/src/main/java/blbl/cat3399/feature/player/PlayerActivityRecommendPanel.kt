@@ -235,20 +235,17 @@ private fun PlayerActivity.selectBottomPanelKind(kind: PlayerVideoListKind, requ
 }
 
 private fun PlayerActivity.syncBottomPanelTabUi(kind: PlayerVideoListKind) {
+    // 定制：隐藏「推荐」页签，避免在播放页跳转到其他内容。
+    binding.tabRecommendList.visibility = View.GONE
     binding.tabPageList.isSelected = kind == PlayerVideoListKind.PAGE
     binding.tabPartsList.isSelected = kind == PlayerVideoListKind.PARTS
-    binding.tabRecommendList.isSelected = kind == PlayerVideoListKind.RECOMMEND
 }
 
 private fun PlayerActivity.preferredListPanelKindForPlaybackMode(): PlayerVideoListKind {
     return when (resolvedPlaybackMode()) {
-        AppPrefs.PLAYER_PLAYBACK_MODE_RECOMMEND -> PlayerVideoListKind.RECOMMEND
-        AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST_THEN_RECOMMEND ->
-            when {
-                partsListItems.isNotEmpty() || partsListFetchJob?.isActive == true -> PlayerVideoListKind.PARTS
-                currentBvid.isNotBlank() -> PlayerVideoListKind.RECOMMEND
-                else -> PlayerVideoListKind.PARTS
-            }
+        // 定制：不展示推荐列表，回退到选集/分P。
+        AppPrefs.PLAYER_PLAYBACK_MODE_RECOMMEND -> PlayerVideoListKind.PAGE
+        AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST_THEN_RECOMMEND -> PlayerVideoListKind.PARTS
         AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST -> PlayerVideoListKind.PARTS
         else -> PlayerVideoListKind.PAGE
     }
@@ -259,7 +256,7 @@ private fun PlayerActivity.preferredListPanelKindForShortcutTarget(target: Playe
         PlayerCustomShortcutOpenVideoListTarget.AUTO -> preferredListPanelKindForPlaybackMode()
         PlayerCustomShortcutOpenVideoListTarget.PAGE -> PlayerVideoListKind.PAGE
         PlayerCustomShortcutOpenVideoListTarget.PARTS -> PlayerVideoListKind.PARTS
-        PlayerCustomShortcutOpenVideoListTarget.RECOMMEND -> PlayerVideoListKind.RECOMMEND
+        PlayerCustomShortcutOpenVideoListTarget.RECOMMEND -> PlayerVideoListKind.PAGE
     }
 }
 

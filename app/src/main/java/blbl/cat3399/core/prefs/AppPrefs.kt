@@ -796,7 +796,8 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PLAYER_SETTINGS_APPLY_TO_GLOBAL, value).apply()
 
     var playerUpQuickCardEnabled: Boolean
-        get() = prefs.getBoolean(KEY_PLAYER_UP_QUICK_CARD_ENABLED, true)
+        // 定制：默认不显示播放页的 UP 主卡片（可点进 UP 主页，等于无限内容入口）。
+        get() = prefs.getBoolean(KEY_PLAYER_UP_QUICK_CARD_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_PLAYER_UP_QUICK_CARD_ENABLED, value).apply()
 
     var playerOsdButtons: List<String>
@@ -1291,17 +1292,14 @@ class AppPrefs(context: Context) {
         const val PLAYER_OSD_BTN_ADVANCED = "advanced"
 
         val DEFAULT_PLAYER_OSD_BUTTONS: List<String> =
+            // 定制：只保留播放必需按钮；评论 / UP 主页 / 详情 / 推荐 / 三连 / 空降提交都不再默认出现。
             listOf(
+                PLAYER_OSD_BTN_PREV,
                 PLAYER_OSD_BTN_PLAY_PAUSE,
                 PLAYER_OSD_BTN_NEXT,
                 PLAYER_OSD_BTN_SUBTITLE,
                 PLAYER_OSD_BTN_DANMAKU,
-                PLAYER_OSD_BTN_COMMENTS,
-                PLAYER_OSD_BTN_DETAIL,
-                PLAYER_OSD_BTN_SPONSOR_SUBMIT,
-                PLAYER_OSD_BTN_UP,
                 PLAYER_OSD_BTN_LIST_PANEL,
-                PLAYER_OSD_BTN_ADVANCED,
             )
 
         private val PLAYER_OSD_BUTTON_KEYS: Set<String> =
