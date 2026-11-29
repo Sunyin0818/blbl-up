@@ -120,7 +120,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                 openQrLogin()
                 return@setOnClickListener
             }
-            showUserInfoOverlay()
+            // 定制：帐号管理统一放进设置页（连按两次底部齿轮），头像不再弹面板。
+            AppToast.show(this, "帐号管理：连按两次底部齿轮 → 账号")
         }
         // 定制：设置入口需要连续按两次确认，避免孩子/老人误入改坏配置。
         var lastSettingsPressAt = 0L

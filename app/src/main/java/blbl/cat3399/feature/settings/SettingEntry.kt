@@ -19,6 +19,11 @@ enum class SettingId(
     ConfigTransfer("config_transfer"),
     ClearLogin("clear_login"),
 
+    // 账号
+    AccountSwitch("account_switch"),
+    AccountAdd("account_add"),
+    AccountLogout("account_logout"),
+
     // 页面设置
     StartupPage("startup_page"),
     CustomPageEnabled("custom_page_enabled"),

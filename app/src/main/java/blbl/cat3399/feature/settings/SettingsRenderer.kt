@@ -184,6 +184,13 @@ class SettingsRenderer(
     private fun buildEntriesForSection(sectionName: String?): List<SettingEntry> {
         val prefs = BiliClient.prefs
         return when (sectionName) {
+            "账号" ->
+                listOf(
+                    SettingEntry(SettingId.AccountSwitch, "切换帐号", currentAccountName(), "在已保存的帐号之间切换"),
+                    SettingEntry(SettingId.AccountAdd, "添加帐号", "扫码登录", null),
+                    SettingEntry(SettingId.AccountLogout, "退出登录", "需二次确认", "退出后会切换到下一个已保存帐号，没有则需重新登录"),
+                )
+
             "通用设置" ->
                 listOf(
                     SettingEntry(SettingId.ImageQuality, "图片质量", prefs.imageQuality, null),
@@ -501,6 +508,12 @@ class SettingsRenderer(
             voucherOk -> "待验证"
             else -> "无"
         }
+    }
+
+    private fun currentAccountName(): String {
+        val accounts = BiliClient.accounts.accounts()
+        return accounts.firstOrNull { it.isActive }?.name
+            ?: if (BiliClient.cookies.hasSessData()) "当前帐号" else "未登录"
     }
 
     private fun loginStatusText(): String {

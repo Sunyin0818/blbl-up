@@ -42,6 +42,7 @@ class SettingsActivity : BaseActivity() {
 
     private val sections =
         listOf(
+            "账号",
             "通用设置",
             "页面设置",
             "播放设置",

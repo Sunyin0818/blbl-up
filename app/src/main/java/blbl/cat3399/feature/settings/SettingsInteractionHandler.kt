@@ -1,4 +1,4 @@
-﻿package blbl.cat3399.feature.settings
+package blbl.cat3399.feature.settings
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -43,6 +43,7 @@ import blbl.cat3399.core.ui.popup.PopupAction
 import blbl.cat3399.core.ui.popup.PopupActionRole
 import blbl.cat3399.core.update.ApkUpdateFlow
 import blbl.cat3399.core.update.ApkUpdater
+import blbl.cat3399.feature.login.QrLoginActivity
 import blbl.cat3399.feature.player.engine.IjkPlayerPlugin
 import blbl.cat3399.feature.player.engine.IjkPlayerPluginUi
 import blbl.cat3399.feature.player.AudioBalanceLevel
@@ -747,6 +748,9 @@ class SettingsInteractionHandler(
             SettingId.ClearCache -> showClearCacheDialog(state.currentSectionIndex, entry.id)
             SettingId.ConfigTransfer -> showConfigTransferDialog()
             SettingId.ClearLogin -> showClearLoginDialog(state.currentSectionIndex, entry.id)
+            SettingId.AccountSwitch -> showAccountSwitchDialog(state.currentSectionIndex, entry.id)
+            SettingId.AccountAdd -> activity.startActivity(Intent(activity, QrLoginActivity::class.java))
+            SettingId.AccountLogout -> showAccountLogoutDialog(state.currentSectionIndex, entry.id)
             SettingId.ExportLogs -> {
                 val prepared = prepareLogsExport()
                 launchDocumentExport(
@@ -2747,6 +2751,63 @@ class SettingsInteractionHandler(
             onSelected(value)
             renderer.showSection(sectionIndex, focusId = focusId)
         }
+    }
+
+    private fun showAccountSwitchDialog(sectionIndex: Int, focusId: SettingId) {
+        val accounts = BiliClient.accounts.accounts()
+        if (accounts.size <= 1) {
+            AppToast.show(activity, "只有一个已保存帐号，可先「添加帐号」")
+            return
+        }
+        val checked = accounts.indexOfFirst { it.isActive }.coerceAtLeast(0)
+        AppPopup.singleChoice(
+            context = activity,
+            title = "切换帐号",
+            items = accounts.map { if (it.isActive) "${it.name}（当前）" else it.name },
+            checkedIndex = checked,
+            onDismiss = { renderer.showSection(sectionIndex, focusId = focusId) },
+            onPicked = { index, _ ->
+                val target = accounts.getOrNull(index)
+                if (target == null || target.isActive) {
+                    renderer.showSection(sectionIndex, focusId = focusId)
+                    return@singleChoice
+                }
+                val switched =
+                    BiliClient.accounts.switchToAccount(
+                        accountId = target.id,
+                        appPrefs = BiliClient.prefs,
+                        cookies = BiliClient.cookies,
+                    )
+                AppToast.show(activity, switched?.let { "已切换：${it.name}" } ?: "帐号不存在")
+                renderer.showSection(sectionIndex, focusId = focusId)
+            },
+        )
+    }
+
+    private fun showAccountLogoutDialog(sectionIndex: Int, focusId: SettingId) {
+        val count = BiliClient.accounts.accounts().size
+        AppPopup.confirm(
+            context = activity,
+            title = "退出登录",
+            message =
+                if (count > 1) {
+                    "将退出当前帐号，并切换到下一个已保存帐号。确定继续吗？"
+                } else {
+                    "将清除当前登录状态，需要重新扫码。确定继续吗？"
+                },
+            positiveText = "确定退出",
+            negativeText = "取消",
+            cancelable = true,
+            onPositive = {
+                val next =
+                    BiliClient.accounts.removeActiveAccountAndActivateNext(
+                        appPrefs = BiliClient.prefs,
+                        cookies = BiliClient.cookies,
+                    )
+                AppToast.show(activity, next?.let { "已退出当前帐号，已切换：${it.name}" } ?: "已退出登录")
+                renderer.showSection(sectionIndex, focusId = focusId)
+            },
+        )
     }
 
     private fun showClearLoginDialog(sectionIndex: Int, focusId: SettingId) {
