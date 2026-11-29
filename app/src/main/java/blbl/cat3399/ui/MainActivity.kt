@@ -41,7 +41,6 @@ import blbl.cat3399.core.ui.popup.PopupHandle
 import blbl.cat3399.core.update.ApkUpdateFlow
 import blbl.cat3399.core.update.ApkUpdater
 import blbl.cat3399.databinding.ActivityMainBinding
-import blbl.cat3399.databinding.DialogUserInfoBinding
 import blbl.cat3399.feature.login.QrLoginActivity
 import blbl.cat3399.feature.player.engine.IjkPlayerPlugin
 import blbl.cat3399.feature.player.engine.IjkPlayerPluginUi
@@ -54,11 +53,6 @@ import java.lang.ref.WeakReference
 import java.util.Locale
 
 class MainActivity : BaseActivity(), SidebarFocusHost {
-    private enum class UserInfoOverlayMode {
-        PROFILE,
-        ACCOUNT_SWITCH,
-    }
-
     private lateinit var binding: ActivityMainBinding
     private lateinit var navAdapter: SidebarNavAdapter
     private var needForceInitialSidebarFocus: Boolean = false
@@ -79,10 +73,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private var autoUpdatePromptShownVersion: String? = null
     private var pendingAutoUpdate: ApkUpdater.RemoteUpdate? = null
     private var autoUpdateCheckJob: Job? = null
-    private lateinit var userInfoOverlay: DialogUserInfoBinding
-    private val userInfoReturnFocus = FocusReturn()
-    private var userInfoLoadJob: Job? = null
-    private var userInfoOverlayMode: UserInfoOverlayMode = UserInfoOverlayMode.PROFILE
     private var isSidebarExpanded: Boolean = true
     private var pendingSidebarCollapseAfterMainFocus: Boolean = false
     private var pendingSidebarCollapseToken: Int = 0
@@ -99,8 +89,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private var dpadDownFocusGuardReleaseToken: Int = 0
     private val dpadDownFocusGuardSnapshots = java.util.WeakHashMap<ViewGroup, FocusabilitySnapshot>()
 
-    private var baseUserInfoCardWidth: Int? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val safeState = restoredState
@@ -110,9 +98,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         Immersive.apply(this, BiliClient.prefs.fullscreenEnabled)
         setSidebarExpanded(expanded = true)
         launchNavId = resolveLaunchNavId()
-
-        userInfoOverlay = binding.userInfoOverlay
-        initUserInfoOverlay()
 
         binding.btnSidebarLogin.setOnClickListener { openQrLogin() }
         // 定制：侧边栏头像已移除，帐号管理统一在设置页「账号」分区。
@@ -168,10 +153,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (isUserInfoOverlayVisible()) {
-                        hideUserInfoOverlay()
-                        return
-                    }
                     if (supportFragmentManager.popBackStackImmediate()) {
                         return
                     }
@@ -215,13 +196,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         ensureInitialFocus()
         forceInitialContentFocusIfNeeded()
         refreshSidebarUser()
-        if (isUserInfoOverlayVisible()) {
-            if (userInfoOverlayMode == UserInfoOverlayMode.ACCOUNT_SWITCH) {
-                showAccountSwitchPanel(requestFocus = false)
-            } else {
-                loadUserInfo()
-            }
-        }
         showLastCrashPromptIfNeeded()
         // 按需求隐藏更新检测相关弹窗（含内核更新提示）。
     }
@@ -252,7 +226,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     }
 
     private fun shouldStartDpadDownFocusGuard(focused: View?): Boolean {
-        if (isUserInfoOverlayVisible()) return false
         if (focused != null) {
             if (isInSidebar(focused)) return false
             return isInMainContainer(focused)
@@ -355,10 +328,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (isUserInfoOverlayVisible()) {
-            return super.dispatchKeyEvent(event)
-        }
-
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> beginOrKeepDpadDownFocusGuard(currentFocus)
@@ -451,302 +420,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
 
         val active = if (preferResumed) fragment.isResumed else fragment.isVisible
         return if (active && fragment is RefreshKeyHandler) fragment else null
-    }
-
-    private fun initUserInfoOverlay() {
-        userInfoOverlay.root.visibility = View.GONE
-
-        userInfoOverlay.root.setOnClickListener { hideUserInfoOverlay() }
-        userInfoOverlay.card.setOnClickListener { /* consume */ }
-        userInfoOverlay.btnFollower.setOnClickListener {
-            AppToast.show(this, "粉丝列表未实现")
-        }
-        userInfoOverlay.btnSwitchAccount.setOnClickListener { showAccountSwitchPanel() }
-        userInfoOverlay.btnAddAccount.setOnClickListener { openQrLogin() }
-        // 定制：退出登录弹二次确认对话框（长按容易被误判，统一改成点击 + 确认）。
-        userInfoOverlay.btnLogout.setOnClickListener { showLogoutConfirm() }
-
-        val invalidateOverlay = View.OnFocusChangeListener { _, _ ->
-            userInfoOverlay.card.invalidate()
-            userInfoOverlay.root.invalidate()
-        }
-        userInfoOverlay.btnFollower.onFocusChangeListener = invalidateOverlay
-        userInfoOverlay.btnSwitchAccount.onFocusChangeListener = invalidateOverlay
-        userInfoOverlay.btnAddAccount.onFocusChangeListener = invalidateOverlay
-        userInfoOverlay.btnLogout.onFocusChangeListener = invalidateOverlay
-    }
-
-    private fun isUserInfoOverlayVisible(): Boolean = userInfoOverlay.root.visibility == View.VISIBLE
-
-    private fun clampUserInfoOverlayCardWidth() {
-        val lp = userInfoOverlay.card.layoutParams as? MarginLayoutParams ?: return
-        val baseWidth =
-            baseUserInfoCardWidth
-                ?: lp.width.takeIf { it > 0 }?.also { baseUserInfoCardWidth = it }
-                ?: return
-
-        val maxWidth = (resources.displayMetrics.widthPixels - lp.leftMargin - lp.rightMargin).coerceAtLeast(1)
-        val clamped = baseWidth.coerceAtMost(maxWidth)
-        if (lp.width != clamped) {
-            lp.width = clamped
-            userInfoOverlay.card.layoutParams = lp
-        }
-    }
-
-    private fun showUserInfoOverlay() {
-        if (isUserInfoOverlayVisible()) return
-        setSidebarExpanded(expanded = true)
-        userInfoReturnFocus.capture(currentFocus)
-        clampUserInfoOverlayCardWidth()
-
-        binding.sidebar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        binding.mainContainer.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-
-        userInfoOverlay.root.visibility = View.VISIBLE
-        showProfilePanel(requestFocus = false)
-
-        userInfoOverlay.root.post {
-            userInfoOverlay.btnSwitchAccount.requestFocus()
-        }
-    }
-
-    private fun showProfilePanel(requestFocus: Boolean = true) {
-        userInfoOverlayMode = UserInfoOverlayMode.PROFILE
-        // 定制：只看昵称、账号切换、退出登录；关注/粉丝/硬币与等级经验不展示。
-        userInfoOverlay.profileStatsRow.visibility = View.GONE
-        userInfoOverlay.profileExpRow.visibility = View.GONE
-        userInfoOverlay.btnSwitchAccount.visibility = View.VISIBLE
-        userInfoOverlay.btnLogout.visibility = View.VISIBLE
-        userInfoOverlay.accountSwitchPanel.visibility = View.GONE
-        userInfoOverlay.accountList.removeAllViews()
-        resetUserInfoUi()
-        loadUserInfo()
-        if (requestFocus) {
-            userInfoOverlay.btnSwitchAccount.post { userInfoOverlay.btnSwitchAccount.requestFocus() }
-        }
-    }
-
-    private fun showAccountSwitchPanel(requestFocus: Boolean = true) {
-        userInfoOverlayMode = UserInfoOverlayMode.ACCOUNT_SWITCH
-        userInfoLoadJob?.cancel()
-        userInfoLoadJob = null
-        BiliClient.accounts.saveCurrentSessionAsActive(
-            appPrefs = BiliClient.prefs,
-            cookies = BiliClient.cookies,
-        )
-        userInfoOverlay.profileStatsRow.visibility = View.GONE
-        userInfoOverlay.profileExpRow.visibility = View.GONE
-        userInfoOverlay.progressExp.visibility = View.GONE
-        userInfoOverlay.btnSwitchAccount.visibility = View.GONE
-        userInfoOverlay.btnLogout.visibility = View.GONE
-        userInfoOverlay.pbLoading.visibility = View.GONE
-        userInfoOverlay.accountSwitchPanel.visibility = View.VISIBLE
-        renderAccountSwitchRows()
-        if (requestFocus) {
-            val first = userInfoOverlay.accountList.getChildAt(0) ?: userInfoOverlay.btnAddAccount
-            first.post { first.requestFocus() }
-        }
-    }
-
-    private fun renderAccountSwitchRows() {
-        val list = userInfoOverlay.accountList
-        list.removeAllViews()
-        val accounts = BiliClient.accounts.accounts()
-        for (account in accounts) {
-            val row = buildAccountSwitchRow(account)
-            list.addView(row)
-        }
-    }
-
-    private fun buildAccountSwitchRow(account: AccountSessionStore.AccountSummary): TextView {
-        val row =
-            layoutInflater.inflate(
-                R.layout.item_account_switch_row,
-                userInfoOverlay.accountList,
-                false,
-            ) as TextView
-        row.text = accountSwitchRowText(account)
-        row.onFocusChangeListener =
-            View.OnFocusChangeListener { _, _ ->
-                userInfoOverlay.card.invalidate()
-                userInfoOverlay.root.invalidate()
-            }
-        row.setOnClickListener {
-            if (account.isActive) {
-                showProfilePanel()
-                return@setOnClickListener
-            }
-            // 定制：切换账号等于退出当前账号，需连按两次确认，避免误触。
-            val now = SystemClock.uptimeMillis()
-            if (lastAccountSwitchPressAt <= 0L ||
-                lastAccountSwitchAccountId != account.id ||
-                now - lastAccountSwitchPressAt > ACCOUNT_SWITCH_CONFIRM_WINDOW_MS
-            ) {
-                lastAccountSwitchPressAt = now
-                lastAccountSwitchAccountId = account.id
-                AppToast.show(this, "再按一次切换到该帐号")
-                return@setOnClickListener
-            }
-            lastAccountSwitchPressAt = 0L
-            lastAccountSwitchAccountId = ""
-            val switched =
-                BiliClient.accounts.switchToAccount(
-                    accountId = account.id,
-                    appPrefs = BiliClient.prefs,
-                    cookies = BiliClient.cookies,
-                )
-            if (switched == null) {
-                AppToast.show(this, "帐号不存在")
-                showAccountSwitchPanel()
-                return@setOnClickListener
-            }
-            AppToast.show(this, "已切换：${switched.name}")
-            syncSidebarNavState()
-            refreshSidebarUser()
-            showProfilePanel()
-        }
-        return row
-    }
-
-    private fun accountSwitchRowText(account: AccountSessionStore.AccountSummary): String {
-        val suffix = if (account.isActive) "（当前）" else ""
-        return account.name + suffix
-    }
-
-    private fun hideUserInfoOverlay() {
-        if (!isUserInfoOverlayVisible()) return
-        userInfoLoadJob?.cancel()
-        userInfoLoadJob = null
-        userInfoOverlayMode = UserInfoOverlayMode.PROFILE
-        userInfoOverlay.root.visibility = View.GONE
-
-        binding.sidebar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-        binding.mainContainer.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-
-        userInfoReturnFocus.restoreAndClear(postOnFail = true)
-    }
-
-    private fun resetUserInfoUi() {
-        userInfoOverlay.tvName.text = ""
-        userInfoOverlay.tvMid.text = ""
-        userInfoOverlay.tvFollower.text = "--"
-        userInfoOverlay.tvCoins.text = "--"
-        userInfoOverlay.tvLevel.text = ""
-        userInfoOverlay.tvExp.text = ""
-        userInfoOverlay.progressExp.visibility = View.GONE
-        userInfoOverlay.pbLoading.visibility = View.GONE
-    }
-
-    private fun loadUserInfo() {
-        userInfoLoadJob?.cancel()
-        userInfoOverlay.pbLoading.visibility = View.VISIBLE
-        userInfoLoadJob =
-            lifecycleScope.launch {
-                runCatching {
-                    val nav = BiliApi.nav()
-                    val data = nav.optJSONObject("data")
-                    val isLogin = data?.optBoolean("isLogin") ?: false
-                    if (!isLogin) {
-                        hideUserInfoOverlay()
-                        return@launch
-                    }
-
-                    val mid = data?.optLong("mid") ?: 0L
-                    val name = data?.optString("uname", "").orEmpty()
-                    val avatarUrl = data?.optString("face")?.takeIf { it.isNotBlank() }
-                    BiliClient.accounts.saveCurrentSessionAsActive(
-                        appPrefs = BiliClient.prefs,
-                        cookies = BiliClient.cookies,
-                        name = name,
-                        avatarUrl = avatarUrl,
-                        mid = mid,
-                    )
-
-                    val coins = parseCoins(data)
-                    val levelInfo = data?.optJSONObject("level_info")
-                    val level = levelInfo?.optInt("current_level") ?: 0
-                    val currentExp = parseInt(levelInfo, "current_exp") ?: 0
-                    val nextExp = parseInt(levelInfo, "next_exp")
-
-                    val stat = if (mid > 0) BiliApi.relationStat(mid) else null
-
-                    userInfoOverlay.tvName.text = name
-                    userInfoOverlay.tvMid.text = getString(R.string.label_uid_fmt, mid.toString())
-                    val normalizedUrl = blbl.cat3399.core.image.ImageUrl.avatar(avatarUrl)
-                    blbl.cat3399.core.image.ImageLoader.loadInto(userInfoOverlay.ivAvatar, normalizedUrl)
-
-                    userInfoOverlay.tvFollower.text = (stat?.follower ?: 0L).toString()
-                    userInfoOverlay.tvCoins.text = formatCoins(coins)
-
-                    userInfoOverlay.tvLevel.text = getString(R.string.label_level_fmt, level)
-                    val expText = if (nextExp != null && nextExp > 0) "$currentExp/$nextExp" else "已满级"
-                    userInfoOverlay.tvExp.text = getString(R.string.label_exp_fmt, expText)
-
-                    if (nextExp != null && nextExp > 0) {
-                        userInfoOverlay.progressExp.visibility = View.VISIBLE
-                        userInfoOverlay.progressExp.max = nextExp
-                        userInfoOverlay.progressExp.progress = currentExp.coerceIn(0, nextExp)
-                    } else {
-                        userInfoOverlay.progressExp.visibility = View.GONE
-                    }
-                }.onFailure {
-                    AppLog.w("MainActivity", "loadUserInfo failed", it)
-                    if (!isUserInfoOverlayVisible()) return@launch
-                    userInfoOverlay.tvName.text = "加载失败"
-                    userInfoOverlay.tvMid.text = it.message.orEmpty()
-                }
-                userInfoOverlay.pbLoading.visibility = View.GONE
-            }
-    }
-
-    private fun showLogoutConfirm() {
-        val accountCount = BiliClient.accounts.accounts().size
-        AppPopup.confirm(
-            context = this,
-            title = "退出登录",
-            message =
-                if (accountCount > 1) {
-                    "将移除当前帐号，并自动切换到其他已保存帐号。确定继续吗？"
-                } else {
-                    "将清除当前登录状态，需要重新登录。确定继续吗？"
-                },
-            positiveText = "确定退出",
-            negativeText = "取消",
-            onPositive = {
-                val next =
-                    BiliClient.accounts.removeActiveAccountAndActivateNext(
-                        appPrefs = BiliClient.prefs,
-                        cookies = BiliClient.cookies,
-                    )
-                AppToast.show(this, next?.let { "已退出当前帐号，已切换：${it.name}" } ?: "已退出登录")
-                hideUserInfoOverlay()
-                syncSidebarNavState()
-                refreshSidebarUser()
-            },
-        )
-    }
-
-    private fun parseCoins(data: JSONObject?): Double {
-        if (data == null) return 0.0
-        val money = data.optDouble("money", Double.NaN)
-        if (!money.isNaN()) return money
-        val coins = data.optDouble("coins", Double.NaN)
-        if (!coins.isNaN()) return coins
-        return 0.0
-    }
-
-    private fun formatCoins(value: Double): String {
-        val v = value.coerceAtLeast(0.0)
-        return if (v >= 1000) String.format(Locale.getDefault(), "%.0f", v) else String.format(Locale.getDefault(), "%.1f", v)
-    }
-
-    private fun parseInt(obj: JSONObject?, key: String): Int? {
-        val any = obj?.opt(key) ?: return null
-        return when (any) {
-            is Number -> any.toInt()
-            is String -> any.toIntOrNull()
-            else -> null
-        }
     }
 
     private fun handleSidebarNavClick(navId: Int): Boolean {
@@ -1082,13 +755,12 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private fun forceInitialContentFocusIfNeeded() {
         if (!needForceInitialSidebarFocus) return
         needForceInitialSidebarFocus = false
-        if (isUserInfoOverlayVisible()) return
         binding.root.post { focusInitialContentOrSidebar() }
     }
 
     /** 启动后直接把焦点放进首页内容区；页面还没挂上时短暂重试，实在没有可聚焦内容再退回侧边栏。 */
     private fun focusInitialContentOrSidebar(attempt: Int = 0) {
-        if (isFinishing || isDestroyed || isUserInfoOverlayVisible()) return
+        if (isFinishing || isDestroyed) return
         val focused = currentFocus
         if (focused != null && isInMainContainer(focused)) return
         if (focusMainFromSidebar()) return
