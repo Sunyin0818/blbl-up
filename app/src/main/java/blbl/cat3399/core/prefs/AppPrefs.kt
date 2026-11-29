@@ -324,7 +324,8 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putFloat(KEY_DANMAKU_AREA, normalizeDanmakuArea(value)).apply()
 
     var playerPreferredQn: Int
-        get() = prefs.getInt(KEY_PLAYER_PREFERRED_QN, 120) // 120代表4K
+        // 定制：0 = 不设上限，自动选当前视频可用的最高清晰度（pickQnByQualityOrder 对 <=0 取最高）。
+        get() = prefs.getInt(KEY_PLAYER_PREFERRED_QN, 0)
         set(value) = prefs.edit().putInt(KEY_PLAYER_PREFERRED_QN, value).apply()
 
     var playerPreferredQnPortrait: Int

@@ -120,7 +120,18 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             }
             showUserInfoOverlay()
         }
-        binding.btnSidebarSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        // 定制：设置入口需要连续按两次确认，避免孩子/老人误入改坏配置。
+        var lastSettingsPressAt = 0L
+        binding.btnSidebarSettings.setOnClickListener {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastSettingsPressAt <= 1_200L) {
+                lastSettingsPressAt = 0L
+                startActivity(Intent(this, SettingsActivity::class.java))
+            } else {
+                lastSettingsPressAt = now
+                AppToast.show(this, "再按一次进入设置")
+            }
+        }
 
         val initialSelectedNavId =
             if (safeState == null) {
@@ -456,6 +467,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         }
         userInfoOverlay.btnSwitchAccount.setOnClickListener { showAccountSwitchPanel() }
         userInfoOverlay.btnAddAccount.setOnClickListener { openQrLogin() }
+        // 定制：退出登录弹二次确认对话框（长按容易被误判，统一改成点击 + 确认）。
         userInfoOverlay.btnLogout.setOnClickListener { showLogoutConfirm() }
 
         val invalidateOverlay = View.OnFocusChangeListener { _, _ ->

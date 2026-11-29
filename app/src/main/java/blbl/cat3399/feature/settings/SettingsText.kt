@@ -1,4 +1,4 @@
-﻿package blbl.cat3399.feature.settings
+package blbl.cat3399.feature.settings
 
 import android.app.ActivityManager
 import android.content.Context
@@ -377,6 +377,7 @@ object SettingsText {
 
     fun qnText(qn: Int): String =
         when (qn) {
+            0 -> "最高可用"
             16 -> "360P 流畅"
             32 -> "480P 清晰"
             64 -> "720P 高清"

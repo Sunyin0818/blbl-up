@@ -387,45 +387,8 @@ class BangumiDetailActivity : BaseActivity() {
     }
 
     private fun onFollowButtonClicked() {
-        if (followActionJob?.isActive == true) return
-        if (!BiliClient.cookies.hasSessData()) {
-            AppToast.show(this, if (isDramaArg) "请先登录后再追剧" else "请先登录后再追番")
-            return
-        }
-        val seasonId = resolvedSeasonId ?: seasonIdArg
-        if (seasonId == null || seasonId <= 0L) {
-            AppToast.show(this, "缺少 seasonId")
-            return
-        }
-        val followed = isFollowed == true
-
-        followActionJob =
-            lifecycleScope.launch {
-                try {
-                    val res =
-                        withContext(Dispatchers.IO) {
-                            if (followed) {
-                                BiliApi.pgcFollowDel(seasonId = seasonId)
-                            } else {
-                                BiliApi.pgcFollowAdd(seasonId = seasonId)
-                            }
-                        }
-                    val nextFollowed = res.status?.let { it > 0 } ?: !followed
-                    isFollowed = nextFollowed
-                    applyHeader()
-                    val fallbackToast =
-                        when {
-                            nextFollowed -> if (isDramaArg) "追剧成功" else "追番成功"
-                            else -> if (isDramaArg) "已取消追剧" else "已取消追番"
-                        }
-                    AppToast.show(this@BangumiDetailActivity, res.toast ?: fallbackToast)
-                } catch (t: Throwable) {
-                    if (t is CancellationException) return@launch
-                    AppToast.show(this@BangumiDetailActivity, t.message ?: "操作失败")
-                } finally {
-                    followActionJob = null
-                }
-            }
+        // 定制：追番状态只读。误点取消会把番剧从首页列表里移除，孩子很难自己加回来。
+        AppToast.show(this, if (isFollowed == true) "已追番（状态已锁定）" else "追番状态已锁定")
     }
 
     private fun playEpisodeCard(
