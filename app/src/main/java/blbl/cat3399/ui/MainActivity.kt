@@ -64,6 +64,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private var needForceInitialSidebarFocus: Boolean = false
     private var launchNavId: Int = SidebarNavAdapter.ID_MY
     private var currentRootNavId: Int? = null
+    private var lastAccountSwitchPressAt: Long = 0L
+    private var lastAccountSwitchAccountId: String = ""
     private var lastMainFocusedView: WeakReference<View>? = null
     private var pausedFocusedView: WeakReference<View>? = null
     private var pausedFocusWasInMain: Boolean = false
@@ -580,6 +582,19 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                 showProfilePanel()
                 return@setOnClickListener
             }
+            // 定制：切换账号等于退出当前账号，需连按两次确认，避免误触。
+            val now = SystemClock.uptimeMillis()
+            if (lastAccountSwitchPressAt <= 0L ||
+                lastAccountSwitchAccountId != account.id ||
+                now - lastAccountSwitchPressAt > ACCOUNT_SWITCH_CONFIRM_WINDOW_MS
+            ) {
+                lastAccountSwitchPressAt = now
+                lastAccountSwitchAccountId = account.id
+                AppToast.show(this, "再按一次切换到该帐号")
+                return@setOnClickListener
+            }
+            lastAccountSwitchPressAt = 0L
+            lastAccountSwitchAccountId = ""
             val switched =
                 BiliClient.accounts.switchToAccount(
                     accountId = account.id,
@@ -1463,5 +1478,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         private const val STATE_KEY_ROOT_NAV_ID = "MainActivity.rootNavId"
         private const val BACK_DOUBLE_PRESS_WINDOW_MS = 1_500L
         private const val SIDEBAR_COLLAPSE_ARM_TIMEOUT_MS = 1_000L
+        private const val ACCOUNT_SWITCH_CONFIRM_WINDOW_MS = 1_200L
     }
 }
