@@ -1,8 +1,8 @@
 {
-  "versionName": "1.0.0",
+  "versionName": "1.0.1",
   "versionCode": 79,
   "tag": "v1.0.0-79",
-  "notes": "1.0.0（79）：在 78 基础上把更新元数据改为读取最新 Release 资产，修复 jsDelivr 缓存导致检查延迟。",
+  "notes": "1.0.1（79）：更新元数据改为读取最新 Release 资产，修复 jsDelivr 缓存导致的检查延迟。",
   "apk": {
     "primary": "github",
     "github": "https://github.com/Sunyin0818/blbl-up/releases/download/v1.0.0-79/app-release.apk",
