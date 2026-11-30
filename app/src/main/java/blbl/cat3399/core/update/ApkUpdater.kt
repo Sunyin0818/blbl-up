@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -26,13 +27,24 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 object ApkUpdater {
-    private const val DEBUG_APK_URL = "https://cat3399.top/blbl/blbl-latest-debug.apk"
-    private const val RELEASE_APK_URL = "https://cat3399.top/blbl/blbl-latest-release.apk"
-    private const val CHANGELOG_URL = "https://cat3399.top/blbl/CHANGELOG.md"
+    // 定制：自建更新源。元数据放仓库里的 update.json（raw 优先、jsDelivr 兜底），
+    // APK 默认从 GitHub Releases 下载，CNB 镜像可在 update.json 里把 primary 切成 "cnb"。
+    private const val MANIFEST_URL_RAW = "https://raw.githubusercontent.com/Sunyin0818/blbl-up/main/update.json"
+    private const val MANIFEST_URL_CDN = "https://cdn.jsdelivr.net/gh/Sunyin0818/blbl-up@main/update.json"
+    private const val GITHUB_RELEASES = "https://github.com/Sunyin0818/blbl-up/releases/download"
+    private const val CNB_RELEASES = "https://cnb.cool/sunyin0818/blbl-up/-/releases/download"
+    private const val RELEASE_ASSET_NAME = "app-release.apk"
+
     val TEST_APK_URL: String
-        get() = if (BuildConfig.DEBUG) DEBUG_APK_URL else RELEASE_APK_URL
+        get() = apkUrlFor(BuildConfig.VERSION_NAME)
     val TEST_CHANGELOG_URL: String
-        get() = CHANGELOG_URL
+        get() = MANIFEST_URL_RAW
+
+    @Volatile
+    private var latestApkUrl: String? = null
+
+    @Volatile
+    private var latestApkVersionName: String? = null
 
     private const val COOLDOWN_MS = 5_000L
 
@@ -84,6 +96,8 @@ object ApkUpdater {
     data class RemoteUpdate(
         val versionName: String,
         val changelog: String,
+        val versionCode: Int = 0,
+        val apkUrl: String? = null,
         val versions: List<RemoteUpdate> = emptyList(),
     ) {
         val displayChangelog: String
@@ -101,30 +115,37 @@ object ApkUpdater {
     }
 
     suspend fun fetchLatestUpdate(
-        url: String = TEST_CHANGELOG_URL,
+        url: String = "",
     ): RemoteUpdate {
         return withContext(Dispatchers.IO) {
+            val candidates =
+                buildList {
+                    url.trim().takeIf { it.isNotBlank() }?.let(::add)
+                    add(MANIFEST_URL_RAW)
+                    add(MANIFEST_URL_CDN)
+                }.distinct()
             var lastError: Throwable? = null
-            val maxAttempts = 3
-            for (attempt in 1..maxAttempts) {
+            for (candidate in candidates) {
                 ensureActive()
-                try {
-                    return@withContext fetchLatestUpdateOnce(url)
-                } catch (t: Throwable) {
-                    if (t is CancellationException) throw t
-                    lastError = t
-                    val shouldRetry =
-                        attempt < maxAttempts &&
-                            (t is IOException || t.message?.startsWith("HTTP ") == true)
-                    if (!shouldRetry) throw t
-                    delay(400L * attempt)
+                var attempt = 1
+                while (attempt <= 2) {
+                    try {
+                        return@withContext fetchManifestOnce(candidate)
+                    } catch (t: Throwable) {
+                        if (t is CancellationException) throw t
+                        lastError = t
+                        val shouldRetry = attempt < 2 && (t is IOException || t.message?.startsWith("HTTP ") == true)
+                        if (!shouldRetry) break
+                        delay(400L * attempt)
+                        attempt++
+                    }
                 }
             }
-            throw lastError ?: IllegalStateException("fetch latest version failed")
+            throw lastError ?: IllegalStateException("fetch update manifest failed")
         }
     }
 
-    private fun fetchLatestUpdateOnce(url: String): RemoteUpdate {
+    private fun fetchManifestOnce(url: String): RemoteUpdate {
         val req =
             Request.Builder()
                 .url(url)
@@ -136,7 +157,34 @@ object ApkUpdater {
         res.use { r ->
             check(r.isSuccessful) { "HTTP ${r.code} ${r.message}" }
             val body = r.body ?: error("empty body")
-            return parseChangelog(body.string())
+            val json = JSONObject(body.string())
+            val versionName = json.optString("versionName").trim()
+            check(versionName.isNotBlank()) { "update.json 缺少 versionName" }
+            val notes = json.optString("notes").trim()
+            val versionCode = json.optInt("versionCode", 0)
+            val tag = json.optString("tag").trim()
+            val apk = json.optJSONObject("apk")
+            val primary = apk?.optString("primary")?.trim()?.lowercase().orEmpty()
+            val githubUrl = apk?.optString("github")?.trim().orEmpty()
+            val cnbUrl = apk?.optString("cnb")?.trim().orEmpty()
+            val resolvedUrl =
+                when {
+                    primary == "cnb" && cnbUrl.isNotBlank() -> cnbUrl
+                    primary == "github" && githubUrl.isNotBlank() -> githubUrl
+                    githubUrl.isNotBlank() -> githubUrl
+                    cnbUrl.isNotBlank() -> cnbUrl
+                    tag.isNotBlank() -> "$GITHUB_RELEASES/$tag/$RELEASE_ASSET_NAME"
+                    else -> ""
+                }
+            val apkUrl = resolvedUrl.takeIf { it.isNotBlank() }
+            latestApkUrl = apkUrl
+            latestApkVersionName = versionName
+            return RemoteUpdate(
+                versionName = versionName,
+                changelog = notes,
+                versionCode = versionCode,
+                apkUrl = apkUrl,
+            )
         }
     }
 
@@ -177,9 +225,11 @@ object ApkUpdater {
     }
 
     fun apkUrlFor(versionName: String): String {
-        val cleanVersion = versionName.trim().removePrefix("v")
-        val channel = if (BuildConfig.DEBUG) "debug" else "release"
-        return "https://cat3399.top/blbl/blbl-$cleanVersion-$channel.apk"
+        val trimmed = versionName.trim()
+        val cachedUrl = latestApkUrl
+        if (cachedUrl != null && latestApkVersionName == trimmed) return cachedUrl
+        val cleanVersion = trimmed.removePrefix("v")
+        return "$GITHUB_RELEASES/v$cleanVersion/$RELEASE_ASSET_NAME"
     }
 
     private data class VersionHeading(
@@ -195,6 +245,11 @@ object ApkUpdater {
         val versionName = match.groupValues[2].trim()
         if (parseVersion(versionName) == null) return null
         return VersionHeading(level = level, versionName = versionName)
+    }
+
+    /** versionCode 优先（update.json 提供时），否则退回版本名比较。 */
+    fun isRemoteNewer(remote: RemoteUpdate): Boolean {
+        return if (remote.versionCode > 0) remote.versionCode > BuildConfig.VERSION_CODE else isRemoteNewer(remote.versionName)
     }
 
     fun isRemoteNewer(remoteVersionName: String, currentVersionName: String = BuildConfig.VERSION_NAME): Boolean {

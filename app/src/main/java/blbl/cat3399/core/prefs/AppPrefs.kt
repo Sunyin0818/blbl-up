@@ -138,8 +138,8 @@ class AppPrefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_PGC_SHOW_PREVIEW_ENABLED, value).apply()
 
     var autoUpdateCheckEnabled: Boolean
-        // 默认关闭：上游更新地址指向 cat3399.top，本定制包签名不同，装了必然失败，只会反复弹提示。
-        get() = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, false)
+        // 定制：更新源已换成自建 update.json（GitHub/CNB），默认开启自动检查，家人无需手动操作。
+        get() = prefs.getBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_UPDATE_CHECK_ENABLED, value).apply()
 
     var autoUpdateIgnoredVersionName: String?
