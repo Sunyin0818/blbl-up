@@ -5,7 +5,7 @@
   "notes": "1.0.2（80）：更新下载源切换到 CNB（国内 CDN），GitHub 仅作兜底。",
   "apk": {
     "primary": "cnb",
-    "cnb": "https://cnb.cool/sunyin.fun/blbl-tv/-/releases/download/v1.0.2/app-release.apk",
-    "github": "https://github.com/Sunyin0818/blbl-up/releases/download/v1.0.2-80/app-release.apk"
+    "cnb": "https://cnb.cool/sunyin.fun/blbl-tv/-/releases/download/v1.0.2/blbl-tv-1.0.2-80.apk",
+    "github": "https://github.com/Sunyin0818/blbl-up/releases/download/v1.0.2-80/blbl-tv-1.0.2-80.apk"
   }
 }
