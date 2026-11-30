@@ -83,14 +83,13 @@ RID="$(curl -s -X POST -H "Authorization: Bearer $CNB_TOKEN" -H "accept: applica
 [[ -n "$RID" ]] || die "CNB 创建 Release 失败"
 
 upload_cnb() {
-  local name="$1" file="$2" sz url verify
+  local name="$1" file="$2" sz resp url verify
   sz="$(stat -c %s "$file")"
-  url="$(curl -s -X POST -H "Authorization: Bearer $CNB_TOKEN" -H "accept: application/json" -H "Content-Type: application/json" \
+  resp="$(curl -s -X POST -H "Authorization: Bearer $CNB_TOKEN" -H "accept: application/json" -H "Content-Type: application/json" \
     -d "{\"asset_name\":\"${name}\",\"size\":${sz},\"overwrite\":true}" \
-    "${CNB_API}/${CNB_REPO}/-/releases/${RID}/asset-upload-url" | python3 -c 'import json,sys;print(json.load(sys.stdin)["upload_url"])')"
-  verify="$(curl -s -X POST -H "Authorization: Bearer $CNB_TOKEN" -H "accept: application/json" -H "Content-Type: application/json" \
-    -d "{\"asset_name\":\"${name}\",\"size\":${sz},\"overwrite\":true}" \
-    "${CNB_API}/${CNB_REPO}/-/releases/${RID}/asset-upload-url" | python3 -c 'import json,sys;print(json.load(sys.stdin)["verify_url"])')"
+    "${CNB_API}/${CNB_REPO}/-/releases/${RID}/asset-upload-url")"
+  url="$(printf '%s' "$resp" | python3 -c 'import json,sys;print(json.load(sys.stdin)["upload_url"])')"
+  verify="$(printf '%s' "$resp" | python3 -c 'import json,sys;print(json.load(sys.stdin)["verify_url"])')"
   curl -sS -X PUT -H "Content-Type: application/octet-stream" --data-binary @"$file" "$url" -o /dev/null
   curl -s -X POST -H "Authorization: Bearer $CNB_TOKEN" -H "accept: application/json" "$verify" -o /dev/null
 }
