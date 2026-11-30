@@ -64,6 +64,15 @@ object ApkUpdater {
     private val okHttp: OkHttpClient
         get() = okHttpLazy.value
 
+    // 元数据体积很小：给它更短的超时，避免 raw.githubusercontent 无响应时拖住自动检查。
+    private val manifestOkHttp: OkHttpClient by lazy {
+        okHttp.newBuilder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(12, TimeUnit.SECONDS)
+            .build()
+    }
+
     fun evictConnections() {
         if (okHttpLazy.isInitialized()) okHttp.connectionPool.evictAll()
     }
@@ -121,8 +130,8 @@ object ApkUpdater {
             val candidates =
                 buildList {
                     url.trim().takeIf { it.isNotBlank() }?.let(::add)
-                    add(MANIFEST_URL_RAW)
                     add(MANIFEST_URL_CDN)
+                    add(MANIFEST_URL_RAW)
                 }.distinct()
             var lastError: Throwable? = null
             for (candidate in candidates) {
@@ -152,7 +161,7 @@ object ApkUpdater {
                 .header("Cache-Control", "no-cache")
                 .get()
                 .build()
-        val call = okHttp.newCall(req)
+        val call = manifestOkHttp.newCall(req)
         val res = call.execute()
         res.use { r ->
             check(r.isSuccessful) { "HTTP ${r.code} ${r.message}" }
