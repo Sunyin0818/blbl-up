@@ -20,8 +20,22 @@ android {
         applicationId = "blbl.cat3399"
         minSdk = 21
         targetSdk = 36
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = project.findProperty("versionName") as String? ?: "0.1.0"
+        // 版本号单一来源：只维护 versionName，versionCode 由它推导（1.0.3 -> 10003）。
+        // 需要特殊排序时仍可用 -PversionCode 覆盖。
+        val versionNameProp = (project.findProperty("versionName") as String?) ?: "0.1.0"
+        versionName = versionNameProp
+        versionCode =
+            (project.findProperty("versionCode") as String?)?.toInt()
+                ?: run {
+                    val parts =
+                        versionNameProp.removePrefix("v")
+                            .split('.')
+                            .map { segment -> segment.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+                    val major = parts.getOrElse(0) { 0 }
+                    val minor = parts.getOrElse(1) { 0 }
+                    val patch = parts.getOrElse(2) { 0 }
+                    major * 10_000 + minor * 100 + patch
+                }
 
         vectorDrawables {
             useSupportLibrary = true

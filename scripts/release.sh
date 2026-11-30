@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 一键发版：构建 → 更新 update.json → 推送仓库 → CNB Release（主下载源）→ GitHub Release（备份）
 #
-# 用法：scripts/release.sh <versionName> <versionCode>
-#   例：scripts/release.sh 1.0.3 81
+# 用法：scripts/release.sh <versionName> [versionCode]
+#   例：scripts/release.sh 1.0.3        # versionCode 自动按 1.0.3 -> 10003 推导
+#   例：scripts/release.sh 1.0.3 12345  # 需要特殊排序时手动指定
 #
 # 依赖（dev 机）：
 #   - Java 17 / Android SDK / Gradle 8.7（见 README）
@@ -11,8 +12,29 @@
 #   - 签名：keystore/release.keystore + 环境变量 RELEASE_STORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
 set -euo pipefail
 
-VERSION_NAME="${1:?用法: release.sh <versionName> <versionCode>}"
-VERSION_CODE="${2:?用法: release.sh <versionName> <versionCode>}"
+VERSION_NAME="${1:?用法: release.sh <versionName> [versionCode]}"
+if [[ -n "${2:-}" ]]; then
+  VERSION_CODE="$2"
+else
+  VERSION_CODE="$(python3 - "$VERSION_NAME" <<'PY'
+import sys
+name = sys.argv[1].removeprefix("v")
+parts = []
+for seg in name.split("."):
+    digits = ""
+    for ch in seg:
+        if ch.isdigit():
+            digits += ch
+        else:
+            break
+    parts.append(int(digits) if digits else 0)
+major = parts[0] if len(parts) > 0 else 0
+minor = parts[1] if len(parts) > 1 else 0
+patch = parts[2] if len(parts) > 2 else 0
+print(major * 10000 + minor * 100 + patch)
+PY
+)"
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -23,7 +45,7 @@ GH_REPO="Sunyin0818/blbl-up"
 TAG="v${VERSION_NAME}-${VERSION_CODE}"
 CNB_TAG="v${VERSION_NAME}"
 APK="app/build/outputs/apk/release/app-release.apk"
-APK_NAME="blbl-tv-${VERSION_NAME}-${VERSION_CODE}.apk"
+APK_NAME="blbl-tv-${VERSION_NAME}.apk"
 CNB_TOKEN_FILE="${CNB_TOKEN_FILE:-$HOME/.config/cnb/token}"
 
 export JAVA_HOME="${JAVA_HOME:-$HOME/.sdkman/candidates/java/17.0.21.1+2-tem}"
