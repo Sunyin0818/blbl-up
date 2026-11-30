@@ -27,8 +27,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 object ApkUpdater {
-    // 定制：自建更新源。元数据 update.json 依次尝试：最新 Release 资产、jsDelivr、raw。
+    // 定制：自建更新源。元数据 update.json 依次尝试：CNB 最新 Release、GitHub 最新 Release、jsDelivr、raw。
     // APK 默认从 GitHub Releases 下载，CNB 镜像可在 update.json 里把 primary 切成 "cnb"。
+    private const val MANIFEST_URL_CNB = "https://cnb.cool/sunyin.fun/blbl-tv/-/releases/latest/download/update.json"
     private const val MANIFEST_URL_RELEASES = "https://github.com/Sunyin0818/blbl-up/releases/latest/download/update.json"
     private const val MANIFEST_URL_RAW = "https://raw.githubusercontent.com/Sunyin0818/blbl-up/main/update.json"
     private const val MANIFEST_URL_CDN = "https://cdn.jsdelivr.net/gh/Sunyin0818/blbl-up@main/update.json"
@@ -131,6 +132,7 @@ object ApkUpdater {
             val candidates =
                 buildList {
                     url.trim().takeIf { it.isNotBlank() }?.let(::add)
+                    add(MANIFEST_URL_CNB)
                     add(MANIFEST_URL_RELEASES)
                     add(MANIFEST_URL_CDN)
                     add(MANIFEST_URL_RAW)
