@@ -60,13 +60,26 @@
             app:strokeColor="?attr/blblFocusStrokeFocusOnlyColor"
             app:strokeWidth="2dp">
 
-            <ImageView
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@null"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_nav_settings"
-                app:tint="?attr/blblOnPageBackdropSecondary" />
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_nav_settings"
+                    app:tint="?attr/blblOnPageBackdropSecondary" />
+
+                <View
+                    android:id="@+id/v_sidebar_settings_update_dot"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_following_update_dot"
+                    android:visibility="gone" />
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 

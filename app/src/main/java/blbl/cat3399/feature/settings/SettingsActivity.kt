@@ -69,10 +69,12 @@ class SettingsActivity : BaseActivity() {
         binding.btnBack.setOnClickListener { finish() }
 
         leftAdapter = SettingsLeftAdapter { index -> renderer.showSection(index, keepScroll = false) }
+        val initialSectionIndex =
+            sections.indexOf(intent.getStringExtra(EXTRA_SECTION_NAME).orEmpty()).takeIf { it >= 0 } ?: 0
         binding.recyclerLeft.layoutManager = LinearLayoutManager(this)
         binding.recyclerLeft.itemAnimator = null
         binding.recyclerLeft.adapter = leftAdapter
-        leftAdapter.submit(sections, selected = 0)
+        leftAdapter.submit(sections, selected = initialSectionIndex)
 
         binding.recyclerRight.layoutManager = LinearLayoutManager(this)
         binding.recyclerRight.itemAnimator = null
@@ -92,7 +94,7 @@ class SettingsActivity : BaseActivity() {
         interactionHandler.renderer = renderer
 
         renderer.installFocusListener()
-        renderer.showSection(0)
+        renderer.showSection(initialSectionIndex)
     }
 
     override fun onResume() {
@@ -144,5 +146,9 @@ class SettingsActivity : BaseActivity() {
         return keyCode == KeyEvent.KEYCODE_BACK ||
             keyCode == KeyEvent.KEYCODE_ESCAPE ||
             keyCode == KeyEvent.KEYCODE_BUTTON_B
+    }
+
+    companion object {
+        const val EXTRA_SECTION_NAME = "section_name"
     }
 }

@@ -72,10 +72,13 @@ object ApkUpdateFlow {
                         }
                     },
                     PopupAction(role = PopupActionRole.POSITIVE, text = "立即更新") {
-                        onUpdate(selectedUpdate)
+                        showUpdateConfirmDialog(activity, selectedUpdate) { confirmed ->
+                            onUpdate(confirmed)
+                        }
                     },
                 ),
-            preferredActionRole = PopupActionRole.POSITIVE,
+            // 默认焦点落在「本次关闭」，避免遥控器误按 OK 直接开始下载。
+            preferredActionRole = PopupActionRole.NEGATIVE,
             onModalAttached = { modalRoot ->
                 titleView = modalRoot.findViewById(R.id.tv_title)
                 renderSelectedVersion()
@@ -98,6 +101,38 @@ object ApkUpdateFlow {
             tv.text = selectedUpdate.displayChangelog
             scroll.addView(tv)
             scroll
+        }
+    }
+
+    private fun showUpdateConfirmDialog(
+        activity: ComponentActivity,
+        update: ApkUpdater.RemoteUpdate,
+        onConfirm: (ApkUpdater.RemoteUpdate) -> Unit,
+    ) {
+        AppPopup.custom(
+            context = activity,
+            title = "确认更新",
+            cancelable = true,
+            actions =
+                listOf(
+                    PopupAction(role = PopupActionRole.NEGATIVE, text = "取消"),
+                    PopupAction(role = PopupActionRole.POSITIVE, text = "下载并安装") { onConfirm(update) },
+                ),
+            // 二次确认的默认焦点也放在「取消」。
+            preferredActionRole = PopupActionRole.NEGATIVE,
+        ) { dialogContext ->
+            val tv =
+                LayoutInflater.from(dialogContext)
+                    .inflate(R.layout.view_popup_message, null, false) as TextView
+            tv.text =
+                buildString {
+                    append("将下载并安装 ")
+                    append(update.versionName)
+                    append("。\n当前版本：")
+                    append(BuildConfig.VERSION_NAME)
+                    append("\n下载完成后仍需在系统安装界面确认。")
+                }
+            tv
         }
     }
 

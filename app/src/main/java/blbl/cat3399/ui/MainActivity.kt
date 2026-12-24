@@ -67,10 +67,8 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
     private var disclaimerPopup: PopupHandle? = null
     private var crashPromptPopup: PopupHandle? = null
     private var ijkKernelPromptPopup: PopupHandle? = null
-    private var autoUpdatePromptPopup: PopupHandle? = null
     private var ijkKernelPromptShown: Boolean = false
     private var autoUpdateCheckStarted: Boolean = false
-    private var autoUpdatePromptShownVersion: String? = null
     private var pendingAutoUpdate: ApkUpdater.RemoteUpdate? = null
     private var autoUpdateCheckJob: Job? = null
     private var isSidebarExpanded: Boolean = true
@@ -107,7 +105,11 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             val now = android.os.SystemClock.uptimeMillis()
             if (now - lastSettingsPressAt <= 1_200L) {
                 lastSettingsPressAt = 0L
-                startActivity(Intent(this, SettingsActivity::class.java))
+                val intent = Intent(this, SettingsActivity::class.java)
+                if (pendingUpdateReminder() != null) {
+                    intent.putExtra(SettingsActivity.EXTRA_SECTION_NAME, "关于应用")
+                }
+                startActivity(intent)
             } else {
                 lastSettingsPressAt = now
                 AppToast.show(this, "再按一次进入设置")
@@ -197,7 +199,9 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         forceInitialContentFocusIfNeeded()
         refreshSidebarUser()
         showLastCrashPromptIfNeeded()
-        // 按需求隐藏更新检测相关弹窗（含内核更新提示）。
+        // 启动后静默检查更新，只更新侧边栏红点提醒，不弹模态。
+        refreshUpdateReminder()
+        maybeStartAutoUpdateCheck()
     }
 
     override fun onPause() {
@@ -604,12 +608,10 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
         // 按需求隐藏更新检测相关弹窗，统一在此直接禁用该链路。
         return
         if (ijkKernelPromptShown) {
-            showAutoUpdatePromptIfReady()
             return
         }
         if (!BiliClient.prefs.disclaimerAccepted) return
         if (BiliClient.prefs.playerEngineKind != AppPrefs.PLAYER_ENGINE_IJK) {
-            showAutoUpdatePromptIfReady()
             return
         }
         if (disclaimerPopup?.isShowing == true) return
@@ -626,7 +628,6 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                     "播放器内核未安装" to "当前默认播放器内核是 IjkPlayer，需要先下载播放器内核。"
 
                 else -> {
-                    showAutoUpdatePromptIfReady()
                     return
                 }
             }
@@ -644,13 +645,11 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                 },
                 onDismiss = {
                     ijkKernelPromptPopup = null
-                    showAutoUpdatePromptIfReady()
                 },
             )
     }
 
     private fun maybeStartAutoUpdateCheck() {
-        if (!BiliClient.prefs.disclaimerAccepted) return
         if (!BiliClient.prefs.autoUpdateCheckEnabled) return
         if (autoUpdateCheckStarted || autoUpdateCheckJob?.isActive == true) return
 
@@ -662,7 +661,7 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
                     if (!ApkUpdater.isRemoteNewer(update)) return@launch
                     if (BiliClient.prefs.autoUpdateIgnoredVersionName == update.versionName) return@launch
                     pendingAutoUpdate = update
-                    showAutoUpdatePromptIfReady()
+                    refreshUpdateReminder()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {
@@ -671,34 +670,23 @@ class MainActivity : BaseActivity(), SidebarFocusHost {
             }
     }
 
-    private fun showAutoUpdatePromptIfReady() {
-        if (!BiliClient.prefs.autoUpdateCheckEnabled) return
-        if (!BiliClient.prefs.disclaimerAccepted) return
-        if (disclaimerPopup?.isShowing == true) return
-        if (crashPromptPopup?.isShowing == true) return
-        if (ijkKernelPromptPopup?.isShowing == true) return
-        if (autoUpdatePromptPopup?.isShowing == true) return
+    private fun pendingUpdateReminder(): ApkUpdater.RemoteUpdate? {
+        if (!BiliClient.prefs.autoUpdateCheckEnabled) return null
+        val update = pendingAutoUpdate ?: return null
+        if (!ApkUpdater.isRemoteNewer(update)) return null
+        if (BiliClient.prefs.autoUpdateIgnoredVersionName == update.versionName) return null
+        return update
+    }
 
-        val update = pendingAutoUpdate ?: return
-        if (!ApkUpdater.isRemoteNewer(update)) return
-        if (BiliClient.prefs.autoUpdateIgnoredVersionName == update.versionName) return
-        if (autoUpdatePromptShownVersion == update.versionName) return
-        autoUpdatePromptShownVersion = update.versionName
-
-        autoUpdatePromptPopup =
-            ApkUpdateFlow.showUpdatePrompt(
-                activity = this,
-                update = update,
-                onSkipVersion = { pendingAutoUpdate = null },
-                onDismiss = {
-                    autoUpdatePromptPopup = null
-                },
-            ) { selectedUpdate ->
-                ApkUpdateFlow.startDownloadAndInstall(
-                    activity = this,
-                    latestVersionHint = selectedUpdate.versionName,
-                    apkUrl = ApkUpdater.apkUrlFor(selectedUpdate.versionName),
-                )
+    private fun refreshUpdateReminder() {
+        if (!this::binding.isInitialized) return
+        val update = pendingUpdateReminder()
+        binding.vSidebarSettingsUpdateDot.visibility = if (update != null) View.VISIBLE else View.GONE
+        binding.btnSidebarSettings.contentDescription =
+            if (update != null) {
+                "设置（发现新版本 ${update.versionName}）"
+            } else {
+                getString(R.string.tab_settings)
             }
     }
 
