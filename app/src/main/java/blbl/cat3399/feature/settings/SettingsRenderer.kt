@@ -206,14 +206,7 @@ class SettingsRenderer(
 
             "页面设置" ->
                 listOf(
-                    SettingEntry(SettingId.StartupPage, "启动默认页", SettingsText.startupPageText(activity, prefs.startupPage), null),
                     SettingEntry(SettingId.GridSpanCount, "每行卡片数量", SettingsText.gridSpanText(prefs.gridSpanCount), null),
-                    SettingEntry(
-                        SettingId.DynamicGridSpanCount,
-                        "动态页每行卡片数量",
-                        SettingsText.gridSpanText(prefs.dynamicGridSpanCount),
-                        null,
-                    ),
                     SettingEntry(SettingId.PgcGridSpanCount, "番剧/电视剧每行卡片数量", SettingsText.gridSpanText(prefs.pgcGridSpanCount), null),
                     SettingEntry(SettingId.ShowPgcPaid, "显示付费影视", if (prefs.pgcShowPaidEnabled) "开" else "关", null),
                     SettingEntry(SettingId.ShowPgcPreview, "显示预告影视", if (prefs.pgcShowPreviewEnabled) "开" else "关", null),
@@ -239,43 +232,6 @@ class SettingsRenderer(
                         SettingsText.videoCardLongPressActionText(prefs.videoCardLongPressAction),
                         null,
                     ),
-                    SettingEntry(SettingId.CustomPageEnabled, "自定义页", if (prefs.customPageConfig.enabled) "开" else "关", null),
-                    SettingEntry(
-                        SettingId.CustomPageContent,
-                        "自定义页内容",
-                        SettingsText.customPageContentText(prefs.customPageConfig),
-                        null,
-                    ),
-                    SettingEntry(
-                        SettingId.DynamicFollowingRecentUpdateDotEnabled,
-                        "动态页小红点",
-                        if (prefs.dynamicFollowingRecentUpdateDotEnabled) "开" else "关",
-                        null,
-                    ),
-                    SettingEntry(
-                        SettingId.FollowingListOrder,
-                        "关注列表排序",
-                        SettingsText.followingListOrderText(prefs.followingListOrder),
-                        null,
-                    ),
-                    SettingEntry(
-                        SettingId.MainHomeVisibleTabs,
-                        "主页显示页面",
-                        SettingsText.mainHomeVisibleTabsText(activity, prefs.mainHomeVisibleTabs),
-                        null,
-                    ),
-                    SettingEntry(
-                        SettingId.MainCategoryVisibleTabs,
-                        "分类页显示页面",
-                        SettingsText.mainCategoryVisibleTabsText(prefs.mainCategoryVisibleTabs),
-                        null,
-                    ),
-                    SettingEntry(
-                        SettingId.MainLiveVisibleTabs,
-                        "直播页显示页面",
-                        SettingsText.mainLiveVisibleTabsText(prefs.mainLiveVisibleTabs),
-                        null,
-                    ),
                     SettingEntry(
                         SettingId.MainMyVisibleTabs,
                         "我的页显示页面",
@@ -291,6 +247,12 @@ class SettingsRenderer(
                         SettingId.PlayerPreferredQnPortrait,
                         "默认画质（竖屏）",
                         SettingsText.qnText(prefs.playerPreferredQnPortrait),
+                        null,
+                    ),
+                    SettingEntry(
+                        SettingId.PlayerPreferredQnPgc,
+                        "PGC 默认画质",
+                        SettingsText.qnText(prefs.playerPreferredQnPgc),
                         null,
                     ),
                     SettingEntry(SettingId.PlayerPreferredAudioId, "默认音轨", SettingsText.audioText(prefs.playerPreferredAudioId), null),
@@ -358,7 +320,6 @@ class SettingsRenderer(
                     SettingEntry(SettingId.SubtitleEnabledDefault, "默认开启字幕", if (prefs.subtitleEnabledDefault) "开" else "关", null),
                     SettingEntry(SettingId.PlayerPreferredCodec, "视频编码", prefs.playerPreferredCodec, null),
                     SettingEntry(SettingId.PlayerOsdButtons, "OSD按钮显示", SettingsText.playerOsdButtonsText(prefs.playerOsdButtons), null),
-                    SettingEntry(SettingId.PlayerUpQuickCardEnabled, "UP关注卡片", if (prefs.playerUpQuickCardEnabled) "开" else "关", null),
                     SettingEntry(SettingId.PlayerDoubleBackToExit, "按两次退出键才退出播放器", if (prefs.playerDoubleBackToExit) "开" else "关", null),
                     SettingEntry(
                         SettingId.PlayerDownKeyOsdFocusTarget,
@@ -415,12 +376,6 @@ class SettingsRenderer(
                         null,
                     ),
                     SettingEntry(SettingId.PlayerCdnPreference, "CDN线路", SettingsText.cdnText(prefs.playerCdnPreference), null),
-                    SettingEntry(
-                        SettingId.LiveHighBitrateEnabled,
-                        "提高直播码率",
-                        if (prefs.liveHighBitrateEnabled) "开" else "关",
-                        "如果直播遇到问题,请关闭此功能",
-                    ),
                     SettingEntry(SettingId.PlayerDebugEnabled, "显示视频调试信息", if (prefs.playerDebugEnabled) "开" else "关", null),
                 )
 
@@ -454,6 +409,7 @@ class SettingsRenderer(
                 listOf(
                     SettingEntry(SettingId.AppVersion, "版本", BuildConfig.VERSION_NAME, null),
                     SettingEntry(SettingId.ProjectUrl, "项目地址", SettingsConstants.PROJECT_URL, null),
+                    SettingEntry(SettingId.UpstreamProjectUrl, "上游项目", SettingsConstants.UPSTREAM_PROJECT_URL, "原项目 cat3399/blbl"),
                     SettingEntry(SettingId.QqGroup, "QQ交流群", SettingsConstants.QQ_GROUP, null),
                     SettingEntry(SettingId.LogTag, "日志标签", "BLBL", "用于 Logcat 过滤"),
                     SettingEntry(SettingId.ExportLogs, "导出日志", "保存文件", null),

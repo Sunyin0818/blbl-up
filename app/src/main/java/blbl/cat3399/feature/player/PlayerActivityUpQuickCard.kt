@@ -30,7 +30,6 @@ internal data class PlayerUpQuickOwner(
 internal class PlayerUpQuickCardController(
     private val activity: BaseActivity,
     private val binding: ActivityPlayerBinding,
-    private val isCardVisible: () -> Boolean,
     private val keepControlsVisible: () -> Unit,
     private val beforeOpenUpDetail: () -> Unit = {},
     private val onUiUpdated: () -> Unit = {},
@@ -188,8 +187,8 @@ internal class PlayerUpQuickCardController(
 
     fun updateUi() {
         val hasUp = owner.mid > 0L
-        val showCard = hasUp && BiliClient.prefs.playerUpQuickCardEnabled && isCardVisible()
-        binding.cardUpQuick.visibility = if (showCard) View.VISIBLE else View.GONE
+        // 定制：不显示播放页的 UP 主卡片，避免经此进入 UP 主页（无限内容入口）。
+        binding.cardUpQuick.visibility = View.GONE
         if (hasUp) {
             val upName = owner.name?.trim().orEmpty().ifBlank { "UP主" }
             binding.tvUpQuickName.text = upName

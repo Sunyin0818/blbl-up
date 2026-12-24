@@ -710,7 +710,6 @@ class PlayerActivity : BaseActivity() {
             PlayerUpQuickCardController(
                 activity = this,
                 binding = binding,
-                isCardVisible = { isTopBarContentVisible() },
                 keepControlsVisible = { setControlsVisible(true) },
                 beforeOpenUpDetail = { prepareTransientPlaybackExit() },
                 onUiUpdated = {
@@ -820,7 +819,7 @@ class PlayerActivity : BaseActivity() {
             playbackSpeed = prefs.playerSpeed,
             preferCodec = prefs.playerPreferredCodec,
             preferAudioId = prefs.playerPreferredAudioId,
-            preferredQn = prefs.playerPreferredQn,
+            preferredQn = if (isPgcLikePlayback()) prefs.playerPreferredQnPgc else prefs.playerPreferredQn,
             targetQn = 0,
             playbackModeOverride = null,
             subtitleEnabled = prefs.subtitleEnabledDefault,

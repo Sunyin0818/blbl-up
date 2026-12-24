@@ -183,7 +183,6 @@ class LivePlayerActivity : BaseActivity() {
             PlayerUpQuickCardController(
                 activity = this,
                 binding = binding,
-                isCardVisible = { controlsVisible },
                 keepControlsVisible = { setControlsVisible(true) },
                 beforeOpenUpDetail = { prepareTransientPlaybackExit() },
             )

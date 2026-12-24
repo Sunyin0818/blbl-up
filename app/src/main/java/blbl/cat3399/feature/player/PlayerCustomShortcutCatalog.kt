@@ -121,7 +121,6 @@ internal object PlayerCustomShortcutCatalog {
                         PlayerCustomShortcutOpenVideoListTarget.AUTO,
                         PlayerCustomShortcutOpenVideoListTarget.PAGE,
                         PlayerCustomShortcutOpenVideoListTarget.PARTS,
-                        PlayerCustomShortcutOpenVideoListTarget.RECOMMEND,
                     )
                 val current = (currentAction as? PlayerCustomShortcutAction.OpenVideoList)?.target
                 val checked = options.indexOf(current).takeIf { it >= 0 } ?: 0

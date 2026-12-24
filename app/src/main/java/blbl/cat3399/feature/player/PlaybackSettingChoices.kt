@@ -8,6 +8,8 @@ import kotlin.math.roundToInt
 
 internal object PlaybackSettingChoices {
     val resolutionQns: List<Int> = listOf(16, 32, 64, 74, 80, 100, 112, 116, 120, 125, 126, 127, 129)
+    // 设置页「默认画质」类选项：额外含 0（最高可用，跟随当前视频自动选最高）。
+    val preferenceResolutionQns: List<Int> = listOf(0) + resolutionQns
     val audioTrackIds: List<Int> = listOf(30251, 30250, 30280, 30232, 30216)
     val playbackSpeeds: List<Float> = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
     val extendedPlaybackSpeeds: List<Float> = playbackSpeeds + listOf(3.0f, 4.0f)

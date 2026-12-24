@@ -22,8 +22,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import blbl.cat3399.R
 import blbl.cat3399.BuildConfig
-import blbl.cat3399.core.io.CreateDocumentRequest
 import blbl.cat3399.core.io.DocumentExporter
+import blbl.cat3399.core.io.DocumentPickerContract
 import blbl.cat3399.core.log.AppLog
 import blbl.cat3399.core.log.LogExporter
 import blbl.cat3399.core.log.LogUploadClient
@@ -50,13 +50,9 @@ import blbl.cat3399.feature.player.AudioBalanceLevel
 import blbl.cat3399.feature.player.PlaybackSettingChoices
 import blbl.cat3399.feature.player.PlayerCustomShortcutCatalog
 import blbl.cat3399.feature.risk.GaiaVgateActivity
-import blbl.cat3399.feature.category.CategoryZones
 import blbl.cat3399.feature.custom.CustomPageSearchSourceKind
 import blbl.cat3399.feature.custom.CustomPageTabRegistry
-import blbl.cat3399.feature.home.HomeTabs
-import blbl.cat3399.feature.live.LiveFragment
 import blbl.cat3399.feature.my.MyTabs
-import blbl.cat3399.ui.MainRootNavRegistry
 import blbl.cat3399.ui.MainActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -78,8 +74,8 @@ class SettingsInteractionHandler(
     private val activity: SettingsActivity,
     private val state: SettingsState,
     private val gaiaVgateLauncher: ActivityResultLauncher<Intent>,
-    private val exportDocumentLauncher: ActivityResultLauncher<CreateDocumentRequest>,
-    private val importConfigLauncher: ActivityResultLauncher<Array<String>>,
+    private val exportDocumentLauncher: ActivityResultLauncher<DocumentPickerContract.Request>,
+    private val importConfigLauncher: ActivityResultLauncher<DocumentPickerContract.Request>,
 ) {
     lateinit var renderer: SettingsRenderer
 
@@ -89,6 +85,11 @@ class SettingsInteractionHandler(
         val extras: List<LogExporter.ZipExtra>,
     )
 
+    private data class PendingDocumentExport(
+        val logTag: String,
+        val onUriSelected: (Uri) -> Unit,
+    )
+
     private var testUpdateJob: Job? = null
     private var testUpdateCheckJob: Job? = null
     private var exportLogsJob: Job? = null
@@ -96,7 +97,7 @@ class SettingsInteractionHandler(
     private var clearCacheJob: Job? = null
     private var cacheSizeJob: Job? = null
     private var configTransferJob: Job? = null
-    private var pendingDocumentExport: ((Uri) -> Unit)? = null
+    private var pendingDocumentExport: PendingDocumentExport? = null
 
     fun onSectionShown(sectionName: String) {
         when (sectionName) {
@@ -118,16 +119,53 @@ class SettingsInteractionHandler(
         renderer.refreshSection(SettingId.GaiaVgate)
     }
 
-    fun onExportDocumentSelected(uri: Uri?) {
+    fun onExportDocumentSelected(result: DocumentPickerContract.Result) {
         val export = pendingDocumentExport
         pendingDocumentExport = null
-        if (uri == null || export == null) return
-        export(uri)
+        when (result) {
+            DocumentPickerContract.Result.Cancelled -> AppLog.i("Settings", "${export?.logTag ?: "document"} export picker cancelled")
+
+            DocumentPickerContract.Result.MissingUri -> {
+                AppLog.w("Settings", "${export?.logTag ?: "document"} export picker returned OK without a single file URI")
+                AppToast.showLong(activity, "导出失败：文件选择器未返回保存位置，请重试")
+            }
+
+            is DocumentPickerContract.Result.Failed -> {
+                AppLog.w("Settings", "${export?.logTag ?: "document"} export picker failed resultCode=${result.resultCode}")
+                AppToast.showLong(activity, "导出失败：文件选择器返回异常，请重试")
+            }
+
+            is DocumentPickerContract.Result.Selected -> {
+                if (export == null) {
+                    AppLog.w("Settings", "export picker returned a URI without a pending export")
+                    AppToast.showLong(activity, "导出任务已失效，请重新导出")
+                    return
+                }
+                AppLog.i("Settings", "${export.logTag} export selected scheme=${result.uri.scheme} authority=${result.uri.authority}")
+                export.onUriSelected(result.uri)
+            }
+        }
     }
 
-    fun onImportConfigSelected(uri: Uri?) {
-        if (uri == null) return
-        importConfigFromUri(uri)
+    fun onImportConfigSelected(result: DocumentPickerContract.Result) {
+        when (result) {
+            DocumentPickerContract.Result.Cancelled -> AppLog.i("Settings", "import config picker cancelled")
+
+            DocumentPickerContract.Result.MissingUri -> {
+                AppLog.w("Settings", "import config picker returned OK without a single file URI")
+                AppToast.showLong(activity, "文件选择器未返回配置文件，请重新选择")
+            }
+
+            is DocumentPickerContract.Result.Failed -> {
+                AppLog.w("Settings", "import config picker failed resultCode=${result.resultCode}")
+                AppToast.showLong(activity, "文件选择器返回异常，请重新选择")
+            }
+
+            is DocumentPickerContract.Result.Selected -> {
+                AppLog.i("Settings", "import config selected scheme=${result.uri.scheme} authority=${result.uri.authority}")
+                importConfigFromUri(result.uri)
+            }
+        }
     }
 
     private fun exportLogsToUri(
@@ -146,7 +184,7 @@ class SettingsInteractionHandler(
                         uri = uri,
                         nowMs = prepared.nowMs,
                         fileNameOverride = prepared.fileName,
-                        extras = prepared.extras,
+                        extras = { prepared.extras },
                     )
                 },
             ) { result ->
@@ -166,7 +204,7 @@ class SettingsInteractionHandler(
                         context = activity,
                         nowMs = prepared.nowMs,
                         fileNameOverride = prepared.fileName,
-                        extras = prepared.extras,
+                        extras = { prepared.extras },
                     )
                 },
             ) { result ->
@@ -217,7 +255,7 @@ class SettingsInteractionHandler(
         if (!ensureConfigTransferIdle()) return
         val prepared = prepareConfigExport(mode)
         launchDocumentExport(
-            request = CreateDocumentRequest(mimeType = AppConfigBackup.JSON_MIME, fileName = prepared.fileName),
+            request = DocumentPickerContract.Request.Create(mimeType = AppConfigBackup.JSON_MIME, fileName = prepared.fileName),
             onUriSelected = { uri -> exportConfigToUri(uri = uri, prepared = prepared) },
             onFallbackToLocal = { exportConfigToLocalFile(prepared) },
             logTag = "config",
@@ -269,15 +307,29 @@ class SettingsInteractionHandler(
 
     private fun startImportConfig() {
         if (!ensureConfigTransferIdle()) return
-        try {
-            importConfigLauncher.launch(arrayOf(AppConfigBackup.JSON_MIME, "text/plain", "application/octet-stream"))
-        } catch (e: ActivityNotFoundException) {
-            AppLog.w("Settings", "OpenDocument not supported", e)
-            AppToast.showLong(activity, "当前设备不支持导入配置")
-        } catch (t: Throwable) {
-            AppLog.w("Settings", "open import config picker failed", t)
-            AppToast.showLong(activity, "打开导入文件失败")
+        for (action in DocumentPickerContract.OpenAction.entries) {
+            try {
+                importConfigLauncher.launch(
+                    DocumentPickerContract.Request.Open(
+                        action,
+                        listOf(AppConfigBackup.JSON_MIME, "text/plain", "application/octet-stream"),
+                    ),
+                )
+                AppLog.i("Settings", "import config picker launched action=${action.intentAction}")
+                return
+            } catch (e: ActivityNotFoundException) {
+                AppLog.w("Settings", "import config picker unavailable action=${action.intentAction}", e)
+            } catch (t: Throwable) {
+                AppLog.w("Settings", "open import config picker failed action=${action.intentAction}", t)
+                AppToast.showLong(activity, "打开导入文件失败")
+                return
+            }
         }
+        AppPopup.message(
+            context = activity,
+            title = "未找到文件选择器",
+            message = "请安装支持文件选择的文件管理器（如 Material Files），然后返回此处重新导入配置。",
+        )
     }
 
     private fun importConfigFromUri(uri: Uri) {
@@ -288,11 +340,8 @@ class SettingsInteractionHandler(
                 failureLogMessage = "import config read failed",
                 failureToastPrefix = "读取配置失败",
                 work = {
-                    val text =
-                        activity.contentResolver.openInputStream(uri)?.use { input ->
-                            input.readBytes().toString(Charsets.UTF_8).removePrefix("\uFEFF")
-                        } ?: error("无法读取配置文件")
-                    AppConfigBackup.parse(text)
+                    activity.contentResolver.openInputStream(uri)?.use(AppConfigBackup::read)
+                        ?: error("无法读取配置文件")
                 },
             ) { parsed ->
                 showImportConfigConfirmDialog(parsed)
@@ -409,13 +458,14 @@ class SettingsInteractionHandler(
                                 context = activity,
                                 nowMs = nowMs,
                                 fileNameOverride = fileName,
-                                extras =
+                                extras = {
                                     listOf(
                                         LogExporter.ZipExtra(
                                             path = "meta.json",
                                             bytes = metaJson.toByteArray(Charsets.UTF_8),
                                         ),
-                                    ),
+                                    )
+                                },
                             )
                         }
                     exportedFile = export.file
@@ -598,14 +648,15 @@ class SettingsInteractionHandler(
     }
 
     private fun launchDocumentExport(
-        request: CreateDocumentRequest,
+        request: DocumentPickerContract.Request.Create,
         onUriSelected: (Uri) -> Unit,
         onFallbackToLocal: () -> Unit,
         logTag: String,
     ) {
-        pendingDocumentExport = onUriSelected
+        pendingDocumentExport = PendingDocumentExport(logTag, onUriSelected)
         try {
             exportDocumentLauncher.launch(request)
+            AppLog.i("Settings", "$logTag export picker launched action=${Intent.ACTION_CREATE_DOCUMENT} mimeType=${request.mimeType}")
         } catch (e: ActivityNotFoundException) {
             pendingDocumentExport = null
             AppLog.w("Settings", "CreateDocument not supported; fallback to local $logTag export", e)
@@ -647,6 +698,8 @@ class SettingsInteractionHandler(
                 withContext(Dispatchers.IO) { work() }
             }.onSuccess(onSuccess)
                 .onFailure { t ->
+                    // Ignore a cancelled screen, but report an inner export/snapshot timeout.
+                    currentCoroutineContext().ensureActive()
                     AppLog.w("Settings", failureLogMessage, t)
                     AppToast.showLong(activity, "$failureToastPrefix：${throwableMessage(t)}")
                 }
@@ -754,7 +807,7 @@ class SettingsInteractionHandler(
             SettingId.ExportLogs -> {
                 val prepared = prepareLogsExport()
                 launchDocumentExport(
-                    request = CreateDocumentRequest(mimeType = LogExporter.ZIP_MIME, fileName = prepared.fileName),
+                    request = DocumentPickerContract.Request.Create(mimeType = LogExporter.ZIP_MIME, fileName = prepared.fileName),
                     onUriSelected = { uri -> exportLogsToUri(uri = uri, prepared = prepared) },
                     onFallbackToLocal = { exportLogsToLocalFile(prepared) },
                     logTag = "logs",
@@ -838,82 +891,6 @@ class SettingsInteractionHandler(
                 }
             }
 
-            SettingId.StartupPage -> {
-                val options =
-                    MainRootNavRegistry.startupSpecs().map { spec ->
-                        (spec.startupPageKey ?: AppPrefs.STARTUP_PAGE_HOME) to activity.getString(spec.titleRes)
-                    }
-                showChoiceDialog(
-                    title = "启动默认页",
-                    items = options.map { it.second },
-                    current = SettingsText.startupPageText(activity, prefs.startupPage),
-                ) { selected ->
-                    val key =
-                        options.firstOrNull { it.second == selected }?.first
-                            ?: blbl.cat3399.core.prefs.AppPrefs.STARTUP_PAGE_HOME
-                    prefs.startupPage = key
-                    AppToast.show(activity, "启动默认页：$selected（下次启动生效）")
-                    renderer.refreshSection(entry.id)
-                }
-            }
-
-            SettingId.CustomPageEnabled -> {
-                val config = prefs.customPageConfig
-                prefs.customPageConfig = config.copy(enabled = !config.enabled)
-                AppToast.show(activity, "自定义页：${if (prefs.customPageConfig.enabled) "开" else "关"}")
-                renderer.refreshSection(entry.id)
-            }
-
-            SettingId.CustomPageContent -> showCustomPageContentDialog(sectionIndex = state.currentSectionIndex, focusId = entry.id)
-
-            SettingId.FollowingListOrder -> {
-                val options =
-                    listOf(
-                        AppPrefs.FOLLOWING_LIST_ORDER_FOLLOW_TIME to "关注时间",
-                        AppPrefs.FOLLOWING_LIST_ORDER_RECENT_VISIT to "最近访问",
-                    )
-                showChoiceDialog(
-                    title = "关注列表排序",
-                    items = options.map { it.second },
-                    current = SettingsText.followingListOrderText(prefs.followingListOrder),
-                ) { selected ->
-                    val value = options.firstOrNull { it.second == selected }?.first ?: AppPrefs.FOLLOWING_LIST_ORDER_FOLLOW_TIME
-                    prefs.followingListOrder = value
-                    AppToast.show(activity, "关注列表排序：$selected")
-                    renderer.refreshSection(entry.id)
-                }
-            }
-
-            SettingId.MainHomeVisibleTabs -> {
-                showVisibleTabsDialog(
-                    sectionIndex = state.currentSectionIndex,
-                    focusId = entry.id,
-                    title = "主页显示页面",
-                    options = HomeTabs.all.map { it.key to activity.getString(it.titleRes) },
-                    selectedKeys = prefs.mainHomeVisibleTabs,
-                ) { prefs.mainHomeVisibleTabs = it }
-            }
-
-            SettingId.MainCategoryVisibleTabs -> {
-                showVisibleTabsDialog(
-                    sectionIndex = state.currentSectionIndex,
-                    focusId = entry.id,
-                    title = "分类页显示页面",
-                    options = CategoryZones.defaultZones.map { CategoryZones.stableKeyFor(it) to it.title },
-                    selectedKeys = prefs.mainCategoryVisibleTabs,
-                ) { prefs.mainCategoryVisibleTabs = it }
-            }
-
-            SettingId.MainLiveVisibleTabs -> {
-                showVisibleTabsDialog(
-                    sectionIndex = state.currentSectionIndex,
-                    focusId = entry.id,
-                    title = "直播页显示页面",
-                    options = LiveFragment.LiveTabs.all.map { it.key to it.title },
-                    selectedKeys = prefs.mainLiveVisibleTabs,
-                ) { prefs.mainLiveVisibleTabs = it }
-            }
-
             SettingId.MainMyVisibleTabs -> {
                 showVisibleTabsDialog(
                     sectionIndex = state.currentSectionIndex,
@@ -949,19 +926,6 @@ class SettingsInteractionHandler(
                 ) { selected ->
                     prefs.gridSpanCount = (selected.toIntOrNull() ?: 4).coerceIn(1, 6)
                     AppToast.show(activity, "每行卡片：${SettingsText.gridSpanText(prefs.gridSpanCount)}")
-                    renderer.refreshSection(entry.id)
-                }
-            }
-
-            SettingId.DynamicGridSpanCount -> {
-                val options = listOf("1", "2", "3", "4", "5", "6")
-                showChoiceDialog(
-                    title = "动态页每行卡片数量",
-                    items = options,
-                    current = SettingsText.gridSpanText(prefs.dynamicGridSpanCount),
-                ) { selected ->
-                    prefs.dynamicGridSpanCount = (selected.toIntOrNull() ?: 3).coerceIn(1, 6)
-                    AppToast.show(activity, "动态每行：${SettingsText.gridSpanText(prefs.dynamicGridSpanCount)}")
                     renderer.refreshSection(entry.id)
                 }
             }
@@ -1184,7 +1148,7 @@ class SettingsInteractionHandler(
 
             SettingId.PlayerPreferredQn -> {
                 val options =
-                    PlaybackSettingChoices.resolutionQns.map { it to SettingsText.qnText(it) }
+                    PlaybackSettingChoices.preferenceResolutionQns.map { it to SettingsText.qnText(it) }
                 showChoiceDialog(
                     title = "默认画质",
                     items = options.map { it.second },
@@ -1196,9 +1160,23 @@ class SettingsInteractionHandler(
                 }
             }
 
+            SettingId.PlayerPreferredQnPgc -> {
+                val options =
+                    PlaybackSettingChoices.preferenceResolutionQns.map { it to SettingsText.qnText(it) }
+                showChoiceDialog(
+                    title = "PGC 默认画质",
+                    items = options.map { it.second },
+                    current = SettingsText.qnText(prefs.playerPreferredQnPgc),
+                ) { selected ->
+                    val qn = options.firstOrNull { it.second == selected }?.first
+                    if (qn != null) prefs.playerPreferredQnPgc = qn
+                    renderer.refreshSection(entry.id)
+                }
+            }
+
             SettingId.PlayerPreferredQnPortrait -> {
                 val options =
-                    PlaybackSettingChoices.resolutionQns.map { it to SettingsText.qnText(it) }
+                    PlaybackSettingChoices.preferenceResolutionQns.map { it to SettingsText.qnText(it) }
                 showChoiceDialog(
                     title = "默认画质（竖屏）",
                     items = options.map { it.second },
@@ -1342,11 +1320,6 @@ class SettingsInteractionHandler(
                 renderer.refreshSection(entry.id)
             }
 
-            SettingId.PlayerUpQuickCardEnabled -> {
-                prefs.playerUpQuickCardEnabled = !prefs.playerUpQuickCardEnabled
-                renderer.refreshSection(entry.id)
-            }
-
             SettingId.SubtitlePreferredLang -> {
                 val options =
                     listOf(
@@ -1447,20 +1420,8 @@ class SettingsInteractionHandler(
 
             SettingId.PlayerCustomShortcuts -> showPlayerCustomShortcutsDialog(sectionIndex = state.currentSectionIndex, focusId = entry.id)
 
-            SettingId.LiveHighBitrateEnabled -> {
-                prefs.liveHighBitrateEnabled = !prefs.liveHighBitrateEnabled
-                AppToast.show(activity, "提高直播码率：${if (prefs.liveHighBitrateEnabled) "开" else "关"}")
-                renderer.refreshSection(entry.id)
-            }
-
             SettingId.PlayerDebugEnabled -> {
                 prefs.playerDebugEnabled = !prefs.playerDebugEnabled
-                renderer.refreshSection(entry.id)
-            }
-
-            SettingId.DynamicFollowingRecentUpdateDotEnabled -> {
-                prefs.dynamicFollowingRecentUpdateDotEnabled = !prefs.dynamicFollowingRecentUpdateDotEnabled
-                AppToast.show(activity, "动态页小红点：${if (prefs.dynamicFollowingRecentUpdateDotEnabled) "开" else "关"}")
                 renderer.refreshSection(entry.id)
             }
 
@@ -1489,14 +1450,7 @@ class SettingsInteractionHandler(
                         blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_NEXT to "下一个",
                         blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_SUBTITLE to "字幕",
                         blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_DANMAKU to "弹幕",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_COMMENTS to "评论",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_DETAIL to "视频详情页",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_UP to "UP主",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_LIKE to "点赞",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_COIN to "投币",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_FAV to "收藏",
                         blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_LIST_PANEL to "列表面板",
-                        blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_SPONSOR_SUBMIT to "上传广告片段",
                         blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_ADVANCED to "更多设置",
                     )
                 showChoiceDialog(
@@ -1553,25 +1507,9 @@ class SettingsInteractionHandler(
                 }
             }
 
-            SettingId.PlayerStyle -> {
-                val options =
-                    listOf(
-                        AppPrefs.PLAYER_STYLE_FULLSCREEN to "全屏",
-                        AppPrefs.PLAYER_STYLE_HD to "HD",
-                    )
-                val checked = options.indexOfFirst { it.first == prefs.playerStyle }.coerceAtLeast(0)
-                showChoiceDialog(
-                    title = SettingsText.playerStyleTitle(),
-                    items = options.map { it.second },
-                    checkedIndex = checked,
-                ) { selected ->
-                    val value = options.firstOrNull { it.second == selected }?.first ?: AppPrefs.PLAYER_STYLE_FULLSCREEN
-                    prefs.playerStyle = value
-                    renderer.refreshSection(entry.id)
-                }
-            }
+            SettingId.ProjectUrl -> showProjectDialog(SettingsConstants.PROJECT_URL)
 
-            SettingId.ProjectUrl -> showProjectDialog()
+            SettingId.UpstreamProjectUrl -> showProjectDialog(SettingsConstants.UPSTREAM_PROJECT_URL)
 
             SettingId.QqGroup -> {
                 copyToClipboard(label = "QQ交流群", text = SettingsConstants.QQ_GROUP, toastText = "已复制群号：${SettingsConstants.QQ_GROUP}")
@@ -1703,14 +1641,7 @@ class SettingsInteractionHandler(
                 blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_NEXT to "下一个",
                 blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_SUBTITLE to "字幕",
                 blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_DANMAKU to "弹幕",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_COMMENTS to "评论",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_DETAIL to "视频详情页",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_UP to "UP主",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_LIKE to "点赞",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_COIN to "投币",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_FAV to "收藏",
                 blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_LIST_PANEL to "列表",
-                blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_SPONSOR_SUBMIT to "上传广告片段",
                 blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_ADVANCED to "更多设置",
             )
         val keys = options.map { it.first }
@@ -2992,25 +2923,26 @@ class SettingsInteractionHandler(
                 ?: return
     }
 
-    private fun showProjectDialog() {
+    private fun showProjectDialog(url: String) {
+        val label = if (url == SettingsConstants.PROJECT_URL) "项目地址" else "上游项目地址"
         AppPopup.custom(
             context = activity,
-            title = "项目地址",
+            title = label,
             cancelable = true,
             actions =
                 listOf(
                     PopupAction(role = PopupActionRole.NEGATIVE, text = "关闭"),
                     PopupAction(role = PopupActionRole.NEUTRAL, text = "复制") {
-                        copyToClipboard(label = "项目地址", text = SettingsConstants.PROJECT_URL, toastText = "已复制项目地址")
+                        copyToClipboard(label = label, text = url, toastText = "已复制$label")
                     },
-                    PopupAction(role = PopupActionRole.POSITIVE, text = "打开") { openUrl(SettingsConstants.PROJECT_URL) },
+                    PopupAction(role = PopupActionRole.POSITIVE, text = "打开") { openUrl(url) },
                 ),
             preferredActionRole = PopupActionRole.POSITIVE,
             content = { dialogContext ->
                 val tv =
                     android.view.LayoutInflater.from(dialogContext)
                         .inflate(blbl.cat3399.R.layout.view_popup_message, null, false) as TextView
-                tv.text = SettingsConstants.PROJECT_URL
+                tv.text = url
                 tv
             },
         )

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,6 +15,13 @@ android {
         if (!fromProp.isNullOrBlank()) return fromProp
         val fromEnv = System.getenv(name)
         if (!fromEnv.isNullOrBlank()) return fromEnv
+        // 本机密钥放 local.properties（已在 .gitignore），优先于缺省值。
+        val fromLocal =
+            runCatching {
+                val file = rootProject.file("local.properties")
+                if (!file.exists()) null else Properties().apply { file.inputStream().use { load(it) } }.getProperty(name)
+            }.getOrNull()
+        if (!fromLocal.isNullOrBlank()) return fromLocal
         return null
     }
 
@@ -22,7 +31,14 @@ android {
         targetSdk = 36
         // 版本号单一来源：只维护 versionName，versionCode 由它推导（1.0.3 -> 10003）。
         // 需要特殊排序时仍可用 -PversionCode 覆盖。
-        val versionNameProp = (project.findProperty("versionName") as String?) ?: "0.1.0"
+        // 未传 -PversionName 的本地构建跟随 update.json，避免“关于”显示过期版本、检查更新却提示最新版。
+        val versionNameProp =
+            (project.findProperty("versionName") as String?)
+                ?: runCatching {
+                    val manifest = rootProject.file("update.json").readText()
+                    Regex("\"versionName\"\\s*:\\s*\"([^\"]+)\"").find(manifest)?.groupValues?.get(1)?.trim()
+                }.getOrNull()?.takeIf { it.isNotEmpty() }
+                ?: "0.0.0"
         versionName = versionNameProp
         versionCode =
             (project.findProperty("versionCode") as String?)?.toInt()
@@ -40,6 +56,12 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // 日志上传走 CNB Release 资产。令牌只从本机 local.properties / 环境变量读取，绝不进仓库；
+        // 未配置时 App 内上传会直接失败并提示，不会回落到任何第三方服务器。
+        buildConfigField("String", "CNB_LOG_REPO", "\"${propOrEnv("CNB_LOG_REPO") ?: "sunyin.fun/blbl-logs"}\"")
+        buildConfigField("String", "CNB_LOG_RELEASE_TAG", "\"${propOrEnv("CNB_LOG_RELEASE_TAG") ?: "logs"}\"")
+        buildConfigField("String", "CNB_LOG_TOKEN", "\"${propOrEnv("CNB_LOG_TOKEN").orEmpty()}\"")
     }
 
     signingConfigs {

@@ -7,14 +7,8 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
 import blbl.cat3399.core.prefs.AppPrefs
-import blbl.cat3399.core.prefs.CustomPageConfig
 import blbl.cat3399.core.prefs.PlayerPlaybackModes
-import blbl.cat3399.feature.category.CategoryZones
-import blbl.cat3399.feature.custom.CustomPageTabRegistry
-import blbl.cat3399.feature.home.HomeTabs
-import blbl.cat3399.feature.live.LiveFragment
 import blbl.cat3399.feature.my.MyTabs
-import blbl.cat3399.ui.MainRootNavRegistry
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -74,42 +68,6 @@ object SettingsText {
         }
 
     fun gridSpanText(span: Int): String = if (span <= 0) "自动" else span.toString()
-
-    fun followingListOrderText(prefValue: String): String =
-        when (prefValue) {
-            blbl.cat3399.core.prefs.AppPrefs.FOLLOWING_LIST_ORDER_RECENT_VISIT -> "最近访问"
-            else -> "关注时间"
-        }
-
-    fun startupPageText(context: Context, prefValue: String): String = MainRootNavRegistry.startupTitle(context, prefValue)
-
-    fun customPageContentText(config: CustomPageConfig): String {
-        if (config.tabs.isEmpty()) return "未配置"
-        val labels = config.tabs.map { CustomPageTabRegistry.settingsLabelForConfig(it) }
-        if (labels.size <= 2) return labels.joinToString(separator = " / ")
-        return labels.take(2).joinToString(separator = " / ") + " 等${labels.size}项"
-    }
-
-    fun mainHomeVisibleTabsText(context: Context, selectedKeys: List<String>): String {
-        return visibleTabsText(
-            options = HomeTabs.all.map { it.key to context.getString(it.titleRes) },
-            selectedKeys = selectedKeys,
-        )
-    }
-
-    fun mainCategoryVisibleTabsText(selectedKeys: List<String>): String {
-        return visibleTabsText(
-            options = CategoryZones.defaultZones.map { CategoryZones.stableKeyFor(it) to it.title },
-            selectedKeys = selectedKeys,
-        )
-    }
-
-    fun mainLiveVisibleTabsText(selectedKeys: List<String>): String {
-        return visibleTabsText(
-            options = LiveFragment.LiveTabs.all.map { it.key to it.title },
-            selectedKeys = selectedKeys,
-        )
-    }
 
     fun mainMyVisibleTabsText(context: Context, selectedKeys: List<String>): String {
         return visibleTabsText(
@@ -195,14 +153,6 @@ object SettingsText {
             else -> "中"
         }
 
-    fun playerStyleTitle(): String = "播放器样式"
-
-    fun playerStyleText(code: String): String =
-        when (code) {
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_STYLE_HD -> "HD"
-            else -> "全屏"
-        }
-
     fun renderViewText(code: String): String =
         when (code) {
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_RENDER_VIEW_TEXTURE_VIEW -> "TextureView"
@@ -221,14 +171,7 @@ object SettingsText {
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_NEXT -> "下一个"
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_SUBTITLE -> "字幕"
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_DANMAKU -> "弹幕"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_COMMENTS -> "评论"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_DETAIL -> "视频详情页"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_UP -> "UP主"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_LIKE -> "点赞"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_COIN -> "投币"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_FAV -> "收藏"
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_LIST_PANEL -> "列表面板"
-            blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_SPONSOR_SUBMIT -> "上传广告片段"
             blbl.cat3399.core.prefs.AppPrefs.PLAYER_DOWN_KEY_OSD_FOCUS_ADVANCED -> "更多设置"
             else -> "播放/暂停"
         }
@@ -242,14 +185,7 @@ object SettingsText {
                 if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_NEXT)) add("下一个")
                 if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_SUBTITLE)) add("字幕")
                 if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_DANMAKU)) add("弹幕")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_COMMENTS)) add("评论")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_DETAIL)) add("视频详情页")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_UP)) add("UP主")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_LIKE)) add("点赞")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_COIN)) add("投币")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_FAV)) add("收藏")
                 if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_LIST_PANEL)) add("列表")
-                if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_SPONSOR_SUBMIT)) add("上传广告片段")
                 if (enabled.contains(blbl.cat3399.core.prefs.AppPrefs.PLAYER_OSD_BTN_ADVANCED)) add("更多设置")
             }
         if (labels.isEmpty()) return "无"
