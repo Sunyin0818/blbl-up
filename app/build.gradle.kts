@@ -61,7 +61,8 @@ android {
         // 未配置时 App 内上传会直接失败并提示，不会回落到任何第三方服务器。
         buildConfigField("String", "CNB_LOG_REPO", "\"${propOrEnv("CNB_LOG_REPO") ?: "sunyin.fun/blbl-logs"}\"")
         buildConfigField("String", "CNB_LOG_RELEASE_TAG", "\"${propOrEnv("CNB_LOG_RELEASE_TAG") ?: "logs"}\"")
-        buildConfigField("String", "CNB_LOG_TOKEN", "\"${propOrEnv("CNB_LOG_TOKEN").orEmpty()}\"")
+        // 发布包不内嵌任何令牌；调试包才注入本机 CNB_LOG_TOKEN（未配置时为空）。
+        buildConfigField("String", "CNB_LOG_TOKEN", "\"\"")
     }
 
     signingConfigs {
@@ -76,6 +77,7 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            buildConfigField("String", "CNB_LOG_TOKEN", "\"${propOrEnv("CNB_LOG_TOKEN").orEmpty()}\"")
         }
         release {
             isMinifyEnabled = true
