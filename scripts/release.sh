@@ -42,8 +42,8 @@ cd "$ROOT"
 CNB_REPO="sunyin.fun/blbl-tv"
 CNB_API="https://api.cnb.cool"
 GH_REPO="Sunyin0818/blbl-up"
-TAG="v${VERSION_NAME}-${VERSION_CODE}"
-CNB_TAG="v${VERSION_NAME}"
+TAG="v${VERSION_NAME}"
+CNB_TAG="${TAG}"
 APK="app/build/outputs/apk/release/app-release.apk"
 APK_NAME="blbl-tv-${VERSION_NAME}.apk"
 CNB_TOKEN_FILE="${CNB_TOKEN_FILE:-$HOME/.config/cnb/token}"
@@ -124,7 +124,7 @@ curl -sIL --max-time 30 "https://cnb.cool/${CNB_REPO}/-/releases/download/${CNB_
 
 echo "== 6/6 发布 GitHub 备份 Release"
 GH_RID="$(gh api -X POST "repos/${GH_REPO}/releases" -f tag_name="$TAG" -f target_commitish=main \
-  -f name="$TAG (kid mode)" -f body="备份 Release；用户下载走 CNB。" --jq .id)"
+  -f name="$TAG" -f body="备份 Release；用户下载走 CNB。" --jq .id)"
 GH_TOKEN_VALUE="$(gh auth token)"
 curl -sS -X POST -H "Authorization: token ${GH_TOKEN_VALUE}" -H "Content-Type: application/vnd.android.package-archive" \
   --data-binary @"$APK" "https://uploads.github.com/repos/${GH_REPO}/releases/${GH_RID}/assets?name=${APK_NAME}" -o /dev/null
