@@ -155,6 +155,14 @@ APK 下载默认按 `update.json` 中的 `apk.primary`（当前为 `cnb`），�
 
 已移植的上游修复包括：统一文件选择兼容与无 DocumentsUI 兜底、日志落盘/崩溃存储重构、Web 播放信息 WBI 与字幕 412 修复、搜索刷新回弹、PGC 默认画质、自动播放标题截断测试修正等。
 
+## 支持作者
+
+觉得内容有帮助，请我喝杯咖啡 ☕
+
+| 支付宝 | 微信 |
+| --- | --- |
+| <img src="./screenshots/tip-alipay.png" width="220" alt="支付宝收款码"> | <img src="./screenshots/tip-wechat.png" width="220" alt="微信收款码"> |
+
 ## 反馈
 
 - Issue：<https://github.com/Sunyin0818/blbl-up/issues>

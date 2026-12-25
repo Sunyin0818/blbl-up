@@ -1515,6 +1515,10 @@ class SettingsInteractionHandler(
                 copyToClipboard(label = "QQ交流群", text = SettingsConstants.QQ_GROUP, toastText = "已复制群号：${SettingsConstants.QQ_GROUP}")
             }
 
+            SettingId.SupportAuthor -> {
+                activity.startActivity(Intent(activity, TipActivity::class.java))
+            }
+
             SettingId.PlayerKernelCheck -> handlePlayerKernelCheck()
 
             SettingId.CheckUpdate -> {

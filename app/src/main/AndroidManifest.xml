@@ -55,6 +55,9 @@
 	            android:name=".feature.settings.SettingsActivity"
 	            android:screenOrientation="sensorLandscape" />
 	        <activity
+	            android:name=".feature.settings.TipActivity"
+	            android:screenOrientation="sensorLandscape" />
+	        <activity
 	            android:name=".feature.risk.GaiaVgateActivity"
 	            android:exported="false"
 	            android:screenOrientation="sensorLandscape" />

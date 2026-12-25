@@ -101,6 +101,7 @@ enum class SettingId(
     ProjectUrl("project_url"),
     UpstreamProjectUrl("upstream_project_url"),
     QqGroup("qq_group"),
+    SupportAuthor("support_author"),
     LogTag("log_tag"),
     ExportLogs("export_logs"),
     UploadLogs("upload_logs"),
