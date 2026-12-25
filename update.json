@@ -1,11 +1,11 @@
 {
-  "versionName": "1.0.5",
-  "versionCode": 10005,
-  "tag": "v1.0.5",
-  "notes": "1.0.5（10005）",
+  "versionName": "1.0.6",
+  "versionCode": 10006,
+  "tag": "v1.0.6",
+  "notes": "1.0.6（10006）",
   "apk": {
     "primary": "cnb",
-    "cnb": "https://cnb.cool/sunyin.fun/blbl-tv/-/releases/download/v1.0.5/blbl-tv-1.0.5.apk",
-    "github": "https://github.com/Sunyin0818/blbl-up/releases/download/v1.0.5/blbl-tv-1.0.5.apk"
+    "cnb": "https://cnb.cool/sunyin.fun/blbl-tv/-/releases/download/v1.0.6/blbl-tv-1.0.6.apk",
+    "github": "https://github.com/Sunyin0818/blbl-up/releases/download/v1.0.6/blbl-tv-1.0.6.apk"
   }
 }
